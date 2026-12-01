@@ -25,6 +25,7 @@ const { execFileSync } = require('child_process');
 const { urlCdpObrigatoria } = require('../src/core/cdpLocal');
 const { filaDaRodada, resumoDaFila } = require('../src/core/filaIdioma');
 const tetoKdp = require('../src/core/tetoKdp');
+const { travar } = require('../src/core/travaLocal');
 const { comTentativas } = require('../src/core/tentativas');
 
 let log;
@@ -101,7 +102,16 @@ async function baixar(remoto, destino) {
   }, { vezes: 3, aoFalhar: (e, n) => log.warn('rede falhou (tentativa ' + n + '): ' + umaLinha(e.message, 80)) });
 }
 
+// Um publicador do KDP por vez: em 01/12/2026 a rodada manual e a do laco
+// entraram juntas no mesmo Chrome e cada uma abriu um rascunho do mesmo livro.
 async function principal() {
+  const seco = process.argv.includes('--dry-run');
+  const soltar = seco ? () => {} : travar('kdp', { avisar: m => log.warn(m) });
+  if (!soltar) { log.warn('ja existe um publicador do KDP rodando — saindo'); return { publicados: 0, falhas: 0, travado: true }; }
+  try { return await publicarRodada(); } finally { soltar(); }
+}
+
+async function publicarRodada() {
   const pedido = Number(arg('limite', '1'));
   const seco = process.argv.includes('--dry-run');
   // Teto diario (KDP_TETO_DIA, padrao 5): o laco chama este script a cada volta.
