@@ -5,7 +5,7 @@
  * O publicador do KDP nao tinha teto: o laco da VPS o chama a cada volta (poucos
  * minutos) com --limite=2, e no dia em que a conta foi liberada (01/12/2026)
  * isso viraria dezenas de livros por dia — e o KDP limita titulos novos por
- * conta. O dono pediu 5 por dia. Cada publicacao com sucesso vira uma linha num
+ * conta. O dono pediu 5 por dia. Cada TENTATIVA (cada uma abre um rascunho) vira uma linha num
  * registro em disco, e o dia e o do NEGOCIO (fuso de Sao Paulo), nunca UTC.
  */
 const fs = require('fs');

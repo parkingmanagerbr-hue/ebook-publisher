@@ -114,7 +114,7 @@ async function principal() {
 async function publicarRodada() {
   const pedido = Number(arg('limite', '1'));
   const seco = process.argv.includes('--dry-run');
-  // Teto diario (KDP_TETO_DIA, padrao 5): o laco chama este script a cada volta.
+  // Teto diario de TENTATIVAS (KDP_TETO_DIA, padrao 5): o laco chama este script a cada volta.
   const teto = tetoKdp.tetoDoAmbiente();
   const vagas = tetoKdp.vagasDoDia(tetoKdp.lerRegistro(), require('../src/agents/gplayRegras').diaDoNegocio(), teto);
   if (!vagas) { log.info('teto do dia atingido (' + teto + ') — nada a publicar no KDP'); return { publicados: 0, falhas: 0, teto: true }; }
@@ -138,6 +138,9 @@ async function publicarRodada() {
     const pdfLocal = path.join(TMP, 'livro.pdf');
     const capaLocal = path.join(TMP, 'capa.png');
     try {
+      // Conta a TENTATIVA, nao o sucesso: o publisher nao retoma rascunho, entao
+      // cada tentativa abre um rascunho novo no Bookshelf (que tambem conta no limite do KDP).
+      tetoKdp.anotarPublicacao(e.id);
       if (!await baixar(e.pdf_path, pdfLocal)) throw new Error('PDF nao veio do VPS');
       if (!await baixar(e.cover_path, capaLocal)) throw new Error('capa nao veio do VPS');
       // Capa PROPRIA do KDP: a das outras lojas traz um titulo-gancho diferente
@@ -157,7 +160,6 @@ async function publicarRodada() {
       });
       if (r && r.success && (r.url || r.productId)) {
         gravarResultado(e.id, r.productId || '', r.url || '');
-        tetoKdp.anotarPublicacao(e.id);
         publicados++;
         log.info('publicado: "' + umaLinha(e.title, 50) + '" -> ' + umaLinha(r.url || r.productId, 60));
       } else {
