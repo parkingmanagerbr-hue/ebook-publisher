@@ -995,23 +995,23 @@ async function publishToAmazon(ebook) {
 
     // Language — escolhe pelo idioma do ebook (corrige livros es/en marcados errado)
     try {
-      const lng = (ebook.language || 'pt').toLowerCase();
-      const want = (lng.startsWith('es') || /span|espa/.test(lng)) ? { code: 'es', names: ['español', 'espanhol', 'spanish'] }
-                 : (lng.startsWith('en') || /engl|ingl/.test(lng)) ? { code: 'en', names: ['inglês', 'ingles', 'english'] }
-                 : { code: 'pt', names: ['português', 'portugues', 'portuguese'] };
-      const lset = await page.evaluate((w) => {
+      // Idioma pelo VALOR da opcao do KDP (portuguese, french, japanese...). Idioma que o KDP
+      // nao tem NUNCA cai em Portugues calado: o livro nao sobe (antes, 01/12/2026, subia marcado errado).
+      const valor = require('./kdpRegras').idiomaDoKdp(ebook.language || 'pt');
+      if (!valor) throw new Error('IDIOMA_NAO_SUPORTADO_NO_KDP: ' + String(ebook.language).slice(0, 20));
+      const lset = await page.evaluate((v) => {
         const sel = document.querySelector('select[name*="language" i], select[id*="language" i]');
         if (!sel) return 'no-select';
-        let opt = Array.from(sel.options).find(o => o.value && o.value.toLowerCase() === w.code);
-        if (!opt) opt = Array.from(sel.options).find(o => w.names.some(n => (o.text || '').toLowerCase().includes(n)));
-        if (!opt) return 'no-opt:' + w.code;
+        const opt = Array.from(sel.options).find(o => String(o.value || '').toLowerCase() === v);
+        if (!opt) return 'no-opt:' + v;
         sel.value = opt.value;
         sel.dispatchEvent(new Event('change', { bubbles: true }));
         sel.dispatchEvent(new Event('input', { bubbles: true }));
         return 'lang=' + opt.text.trim();
-      }, want).catch(e => 'err:' + e.message);
+      }, valor).catch(e => 'err:' + e.message);
       log.info('Idioma: ' + lset);
-    } catch {}
+      if (!/^lang=/.test(lset)) throw new Error('IDIOMA_NAO_SELECIONADO_NO_KDP: ' + lset);
+    } catch (e) { if (/^IDIOMA_/.test(e && e.message)) throw e; log.warn('Idioma: ' + String(e && e.message).slice(0, 80)); }
 
     // Title — exact KDP React ID first, then fallbacks
     // DOM dump confirmed: actual title field is #data-title (769×32), NOT the unnamed 244×32 input

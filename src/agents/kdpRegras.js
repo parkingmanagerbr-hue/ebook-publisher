@@ -159,6 +159,37 @@ function respostaGuardadaKdp(cache, agora = Date.now(), prazo = PRAZO_CACHE_KDP_
   return { liberada: false, motivo: cache.motivo, guardada: true };
 }
 
+// ── idioma e tamanho do cadastro ─────────────────────────────────────────────
+
+/**
+ * Idiomas que o formulario do KDP aceita entre os nossos (lista lida da pagina em
+ * 01/12/2026: 44 opcoes, valores como `spanish`, `french`). NAO existem polones
+ * nem chines simplificado (so "Chines (Tradicional) (Beta)"). Ate essa data o
+ * publicador conhecia es/en e mandava TODO o resto como Portugues: frances,
+ * italiano e japones iam marcados errado.
+ */
+const IDIOMAS_DO_KDP = {
+  pt: 'portuguese', en: 'english', de: 'german', fr: 'french', es: 'spanish', it: 'italian', nl: 'dutch', ja: 'japanese',
+};
+const NOMES_LONGOS = {
+  portuguese: 'pt', portugues: 'pt', english: 'en', ingles: 'en', german: 'de', alemao: 'de', french: 'fr', frances: 'fr',
+  spanish: 'es', espanhol: 'es', espanol: 'es', italian: 'it', italiano: 'it', dutch: 'nl', holandes: 'nl', japanese: 'ja', japones: 'ja',
+};
+
+/** Valor da opcao de idioma no KDP, ou null quando o KDP nao tem esse idioma. Pura. */
+function idiomaDoKdp(language) {
+  const bruto = String(language || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  if (!bruto) return null;
+  const sigla = NOMES_LONGOS[bruto] || bruto.replace(/[_-].*$/, '');
+  return IDIOMAS_DO_KDP[sigla] || null;
+}
+
+/** O KDP recusa titulo + subtitulo com mais de 200 caracteres. Pura. */
+function cabeNoKdp(livro) {
+  const n = String((livro && livro.title) || '').length + String((livro && livro.subtitle) || '').length;
+  return n > 0 && n <= 200;
+}
+
 module.exports = {
   respostaGuardadaKdp, PRAZO_CACHE_KDP_MS,
   ehBloqueioDeConta,
@@ -166,4 +197,5 @@ module.exports = {
   ehBotaoDePublicar,
   ehBotaoDeCategoria, melhorBotaoDeCategoria, errosQueImportam,
   mercadoDoCampo, precoDoMercado, royaltyPara,
+  idiomaDoKdp, cabeNoKdp, IDIOMAS_DO_KDP,
 };

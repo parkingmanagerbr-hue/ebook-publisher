@@ -5,7 +5,7 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { ehBotaoDeCategoria, melhorBotaoDeCategoria, errosQueImportam } = require('../src/agents/kdpRegras');
+const { ehBotaoDeCategoria, melhorBotaoDeCategoria, errosQueImportam, idiomaDoKdp, cabeNoKdp } = require('../src/agents/kdpRegras');
 
 test('REGRESSAO: o botao novo ("Editar categorias") e reconhecido', () => {
   assert.strictEqual(ehBotaoDeCategoria({ tag: 'BUTTON', id: 'categories-modal-button', texto: 'Editar categorias' }), true);
@@ -165,4 +165,30 @@ test('o robo NAO faz login sozinho no KDP, salvo com a chave escrita de proposit
   assert.strictEqual(podeLogarSozinhoNoKdp({ KDP_LOGIN_AUTOMATICO: 'true' }), false, 'so o 1 literal liga');
   assert.strictEqual(podeLogarSozinhoNoKdp({ KDP_LOGIN_AUTOMATICO: '0' }), false);
   assert.strictEqual(podeLogarSozinhoNoKdp({ KDP_LOGIN_AUTOMATICO: ' 1 ' }), true);
+});
+
+test('idioma do KDP: cada idioma que o KDP tem vira o valor da opcao; o resto NAO vira portugues', () => {
+  assert.strictEqual(idiomaDoKdp('fr'), 'french');
+  assert.strictEqual(idiomaDoKdp('it'), 'italian');
+  assert.strictEqual(idiomaDoKdp('ja'), 'japanese');
+  assert.strictEqual(idiomaDoKdp('de'), 'german');
+  assert.strictEqual(idiomaDoKdp('nl'), 'dutch');
+  assert.strictEqual(idiomaDoKdp('es'), 'spanish');
+  assert.strictEqual(idiomaDoKdp('pt-BR'), 'portuguese');
+  assert.strictEqual(idiomaDoKdp('Português'), 'portuguese');
+  assert.strictEqual(idiomaDoKdp('Spanish'), 'spanish');
+  assert.strictEqual(idiomaDoKdp('Japonês'), 'japanese');
+  // o KDP nao tem polones nem chines simplificado: null, e o livro nao sobe
+  assert.strictEqual(idiomaDoKdp('pl'), null);
+  assert.strictEqual(idiomaDoKdp('zh'), null);
+  assert.strictEqual(idiomaDoKdp(''), null);
+  assert.strictEqual(idiomaDoKdp(undefined), null);
+});
+
+test('titulo + subtitulo: 200 cabe, 201 nao, vazio nao', () => {
+  assert.strictEqual(cabeNoKdp({ title: 'a'.repeat(120), subtitle: 'b'.repeat(80) }), true);
+  assert.strictEqual(cabeNoKdp({ title: 'a'.repeat(120), subtitle: 'b'.repeat(81) }), false);
+  assert.strictEqual(cabeNoKdp({ title: 'Livro' }), true);
+  assert.strictEqual(cabeNoKdp({ title: '' }), false);
+  assert.strictEqual(cabeNoKdp(null), false);
 });

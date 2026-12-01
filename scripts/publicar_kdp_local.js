@@ -68,8 +68,8 @@ function buscarPendentes(limite) {
       require('/app/src/core/precoProprio').sqlSoLivroAvulso(db.prepare('PRAGMA table_info(ebooks)').all().map(c => c.name));
     const teto = ${(Number(limite) || 1) * 8};
     const linhas = db.prepare(base + "AND LOWER(COALESCE(language,'')) LIKE 'pt%' ORDER BY rowid DESC LIMIT " + teto).all()
-      .concat(db.prepare(base + "AND LOWER(COALESCE(language,'')) NOT LIKE 'pt%' ORDER BY rowid DESC LIMIT " + teto).all());
-    const comArquivo = linhas.filter(e => fs.existsSync(e.pdf_path) && fs.existsSync(e.cover_path));
+      .concat(db.prepare(base + "AND LOWER(COALESCE(language,'')) NOT LIKE 'pt%' AND LOWER(SUBSTR(COALESCE(language,''),1,2)) IN ('en','de','fr','es','it','nl','ja') ORDER BY rowid DESC LIMIT " + teto).all());
+    const comArquivo = linhas.filter(e => fs.existsSync(e.pdf_path) && fs.existsSync(e.cover_path) && require('/app/src/agents/kdpRegras').cabeNoKdp(e));
     console.log('@@' + JSON.stringify(comArquivo));
   `);
   const linha = saida.split('\n').find(l => l.startsWith('@@'));
