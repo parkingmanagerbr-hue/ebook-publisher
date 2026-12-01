@@ -186,62 +186,66 @@ async function principal() {
   // Aba propria: reaproveitar a aba aberta trouxe "Requesting main frame too
   // early!" quando ela ficava em estado ruim depois de outro lote (24/09/2026).
   // A sessao vive no perfil do Chrome, nao na aba.
-  const pagina = await browser.newPage({ background: true })   // nao rouba o foco de quem loga pela tela remota;
-  const cred = await credenciais(pagina);
-  log.info('sessao da Kiwify pronta');
-  // Na VPS o segredo da entrega esta aqui: a conferencia prova que o token do
-  // approved_url abre ESTE livro. Fora dela, confere-se a igualdade com o link
-  // assinado que o servidor gerou (kiwifyRegras.motivoSemEntrega).
-  const verificarEntrega = noServidor() ? (t => require('../src/core/entrega').verificarToken(t)) : undefined;
+  const pagina = await browser.newPage({ background: true })   // aba propria; fecha SEMPRE (antes vazava 1 aba por erro de sessao)
+  try {
+     // nao rouba o foco de quem loga pela tela remota;
+    const cred = await credenciais(pagina);
+    log.info('sessao da Kiwify pronta');
+    // Na VPS o segredo da entrega esta aqui: a conferencia prova que o token do
+    // approved_url abre ESTE livro. Fora dela, confere-se a igualdade com o link
+    // assinado que o servidor gerou (kiwifyRegras.motivoSemEntrega).
+    const verificarEntrega = noServidor() ? (t => require('../src/core/entrega').verificarToken(t)) : undefined;
 
-  let publicados = 0, falhas = 0, recusados = 0, seguidasPorRitmo = 0;
-  for (const livro of pendentes) {
-    const dados = {
-      title: livro.title,
-      description: livro.description,
-      language: livro.language,
-      topic: livro.topic,
-      preco: livro.price || 5,
-      paginaDeVendas: VITRINE + slug(livro.title) + '/',
-      linkDeEntrega: livro.link_entrega || '',
-      ebookId: livro.id,
-    };
-    if (!dados.linkDeEntrega) log.warn('sem link de entrega: "' + umaLinha(livro.title) + '"' + (livro.sem_entrega ? ' (' + umaLinha(livro.sem_entrega, 80) + ')' : ''));
-    if (seco) { log.info('[dry-run] publicaria "' + umaLinha(livro.title) + '" entrega=' + (dados.linkDeEntrega ? 'ok' : 'FALTA')); continue; }
-    try {
-      const r = await publicarNaKiwify(pagina, dados, { cred, verificarEntrega });
-      gravarResultado(livro.id, r.id, r.url, r.checkout);
-      publicados++;
-      seguidasPorRitmo = 0;
-      log.info((r.jaExistia ? 'ja existia' : 'publicado') + ': "' + umaLinha(livro.title) + '" -> ' + r.url);
-    } catch (e) {
-      falhas++;
-      const msg = String((e && e.message) || '');
-      const desfecho = desfechoDaFalha(msg);
-      if (desfecho.tipo === 'recusado') {
-        marcarRecusado(livro.id, desfecho.detalhe);
-        recusados++;
-        log.warn('fora da fila (filtro de conteudo, palavra "' + umaLinha(desfecho.detalhe, 40) + '"): "' + umaLinha(livro.title) + '"');
-      } else if (desfecho.tipo === 'sem-entrega') {
-        const n = registrarSemEntrega(livro.id, desfecho.detalhe);
-        log.error('NAO publicado (sem-entrega) "' + umaLinha(livro.title) + '": ' + umaLinha(desfecho.detalhe, 120) +
-          ' | tentativa ' + n + ' de ' + MAX_SEM_ENTREGA + (n >= MAX_SEM_ENTREGA ? ' — saiu da fila, conferir o produto no painel' : ''));
-      } else {
-        log.error('FALHA "' + umaLinha(livro.title) + '": ' + umaLinha(msg, 160));
-      }
-      if (ehLimiteDeTaxa(null, msg)) {
-        seguidasPorRitmo++;
-        if (seguidasPorRitmo >= DESISTIR_APOS) {
-          log.warn('a Kiwify segue recusando por limite (' + seguidasPorRitmo + ' seguidas) — parando o lote e esperando algumas horas');
-          anotarRecusa();
-          break;
+    let publicados = 0, falhas = 0, recusados = 0, seguidasPorRitmo = 0;
+    for (const livro of pendentes) {
+      const dados = {
+        title: livro.title,
+        description: livro.description,
+        language: livro.language,
+        topic: livro.topic,
+        preco: livro.price || 5,
+        paginaDeVendas: VITRINE + slug(livro.title) + '/',
+        linkDeEntrega: livro.link_entrega || '',
+        ebookId: livro.id,
+      };
+      if (!dados.linkDeEntrega) log.warn('sem link de entrega: "' + umaLinha(livro.title) + '"' + (livro.sem_entrega ? ' (' + umaLinha(livro.sem_entrega, 80) + ')' : ''));
+      if (seco) { log.info('[dry-run] publicaria "' + umaLinha(livro.title) + '" entrega=' + (dados.linkDeEntrega ? 'ok' : 'FALTA')); continue; }
+      try {
+        const r = await publicarNaKiwify(pagina, dados, { cred, verificarEntrega });
+        gravarResultado(livro.id, r.id, r.url, r.checkout);
+        publicados++;
+        seguidasPorRitmo = 0;
+        log.info((r.jaExistia ? 'ja existia' : 'publicado') + ': "' + umaLinha(livro.title) + '" -> ' + r.url);
+      } catch (e) {
+        falhas++;
+        const msg = String((e && e.message) || '');
+        const desfecho = desfechoDaFalha(msg);
+        if (desfecho.tipo === 'recusado') {
+          marcarRecusado(livro.id, desfecho.detalhe);
+          recusados++;
+          log.warn('fora da fila (filtro de conteudo, palavra "' + umaLinha(desfecho.detalhe, 40) + '"): "' + umaLinha(livro.title) + '"');
+        } else if (desfecho.tipo === 'sem-entrega') {
+          const n = registrarSemEntrega(livro.id, desfecho.detalhe);
+          log.error('NAO publicado (sem-entrega) "' + umaLinha(livro.title) + '": ' + umaLinha(desfecho.detalhe, 120) +
+            ' | tentativa ' + n + ' de ' + MAX_SEM_ENTREGA + (n >= MAX_SEM_ENTREGA ? ' — saiu da fila, conferir o produto no painel' : ''));
+        } else {
+          log.error('FALHA "' + umaLinha(livro.title) + '": ' + umaLinha(msg, 160));
+        }
+        if (ehLimiteDeTaxa(null, msg)) {
+          seguidasPorRitmo++;
+          if (seguidasPorRitmo >= DESISTIR_APOS) {
+            log.warn('a Kiwify segue recusando por limite (' + seguidasPorRitmo + ' seguidas) — parando o lote e esperando algumas horas');
+            anotarRecusa();
+            break;
+          }
         }
       }
+      await dormir(PAUSA_MS);
     }
-    await dormir(PAUSA_MS);
+  } finally {
+    await pagina.close().catch(() => {});
+    browser.disconnect();
   }
-  await pagina.close().catch(() => {});
-  browser.disconnect();
   // Lote inteiro recusado por limite e sem nada publicado: anota, para a
   // proxima rodada nao gastar o Chrome de novo (ele e da Hotmart tambem).
   if (!publicados && seguidasPorRitmo > 0) anotarRecusa();
