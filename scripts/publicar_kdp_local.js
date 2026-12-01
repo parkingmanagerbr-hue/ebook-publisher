@@ -24,6 +24,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { urlCdpObrigatoria } = require('../src/core/cdpLocal');
 const { filaDaRodada, resumoDaFila } = require('../src/core/filaIdioma');
+const tetoKdp = require('../src/core/tetoKdp');
 const { comTentativas } = require('../src/core/tentativas');
 
 let log;
@@ -101,8 +102,13 @@ async function baixar(remoto, destino) {
 }
 
 async function principal() {
-  const limite = Number(arg('limite', '1'));
+  const pedido = Number(arg('limite', '1'));
   const seco = process.argv.includes('--dry-run');
+  // Teto diario (KDP_TETO_DIA, padrao 5): o laco chama este script a cada volta.
+  const teto = tetoKdp.tetoDoAmbiente();
+  const vagas = tetoKdp.vagasDoDia(tetoKdp.lerRegistro(), require('../src/agents/gplayRegras').diaDoNegocio(), teto);
+  if (!vagas) { log.info('teto do dia atingido (' + teto + ') — nada a publicar no KDP'); return { publicados: 0, falhas: 0, teto: true }; }
+  const limite = Math.min(pedido, vagas);
   const candidatos = buscarPendentes(limite);
   const itens = filaDaRodada(candidatos, limite, {
     fatiaEstrangeira: Number(process.env.FATIA_ESTRANGEIRA || 0.4),
@@ -141,6 +147,7 @@ async function principal() {
       });
       if (r && r.success && (r.url || r.productId)) {
         gravarResultado(e.id, r.productId || '', r.url || '');
+        tetoKdp.anotarPublicacao(e.id);
         publicados++;
         log.info('publicado: "' + umaLinha(e.title, 50) + '" -> ' + umaLinha(r.url || r.productId, 60));
       } else {

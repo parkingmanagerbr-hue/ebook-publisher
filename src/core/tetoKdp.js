@@ -1,0 +1,39 @@
+'use strict';
+/**
+ * tetoKdp.js — quantos livros o KDP ainda pode receber hoje.
+ *
+ * O publicador do KDP nao tinha teto: o laco da VPS o chama a cada volta (poucos
+ * minutos) com --limite=2, e no dia em que a conta foi liberada (01/12/2026)
+ * isso viraria dezenas de livros por dia — e o KDP limita titulos novos por
+ * conta. O dono pediu 5 por dia. Cada publicacao com sucesso vira uma linha num
+ * registro em disco, e o dia e o do NEGOCIO (fuso de Sao Paulo), nunca UTC.
+ */
+const fs = require('fs');
+const { diaDoNegocio } = require('../agents/gplayRegras');
+
+const REGISTRO = process.env.KDP_REGISTRO || '/app/data/kdp_publicados.jsonl';
+const TETO_PADRAO = 5;
+
+/** Vagas que sobram hoje. Linha ilegivel conta como publicacao (lado seguro). Pura. */
+function vagasDoDia(linhas, hoje, teto = TETO_PADRAO) {
+  const usados = (Array.isArray(linhas) ? linhas : []).filter(l => {
+    try { return JSON.parse(l).dia === hoje; } catch (_) { return true; }   // protocolo: ilegivel = gasto, nunca vaga a mais
+  }).length;
+  return Math.max(0, Math.floor(Number(teto) || 0) - usados);
+}
+
+function lerRegistro(arquivo = REGISTRO, disco = fs) {
+  try { return disco.readFileSync(arquivo, 'utf8').split('\n').filter(l => l.trim()); }
+  catch (e) { if (e && e.code === 'ENOENT') return []; throw e; }   // ausente = nada publicado; ilegivel = para tudo
+}
+
+function anotarPublicacao(id, { arquivo = REGISTRO, disco = fs, agora = new Date() } = {}) {
+  disco.appendFileSync(arquivo, JSON.stringify({ dia: diaDoNegocio(agora), id, quando: agora.toISOString() }) + '\n');
+}
+
+function tetoDoAmbiente(env = process.env) {
+  const n = Number(env.KDP_TETO_DIA);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : TETO_PADRAO;
+}
+
+module.exports = { vagasDoDia, lerRegistro, anotarPublicacao, tetoDoAmbiente, REGISTRO, TETO_PADRAO };

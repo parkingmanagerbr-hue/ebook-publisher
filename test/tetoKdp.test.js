@@ -1,0 +1,44 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { vagasDoDia, lerRegistro, anotarPublicacao, tetoDoAmbiente } = require('../src/core/tetoKdp');
+
+const linha = (dia, id = 'x') => JSON.stringify({ dia, id });
+
+test('conta so as publicacoes do dia; as de ontem nao gastam vaga', () => {
+  const linhas = [linha('2026-11-30'), linha('2026-11-30'), linha('2026-12-01'), linha('2026-12-01')];
+  assert.strictEqual(vagasDoDia(linhas, '2026-12-01', 5), 3);
+  assert.strictEqual(vagasDoDia(linhas, '2026-12-02', 5), 5);
+});
+
+test('teto atingido ou passado: zero vagas, nunca negativo', () => {
+  const cinco = Array.from({ length: 5 }, () => linha('2026-12-01'));
+  assert.strictEqual(vagasDoDia(cinco, '2026-12-01', 5), 0);
+  assert.strictEqual(vagasDoDia(cinco.concat(linha('2026-12-01')), '2026-12-01', 5), 0);
+});
+
+test('linha ilegivel conta como gasta (lado seguro)', () => {
+  assert.strictEqual(vagasDoDia(['{quebrado', linha('2026-12-01')], '2026-12-01', 3), 1);
+});
+
+test('teto do ambiente: numero vale, lixo e negativo caem no padrao 5', () => {
+  assert.strictEqual(tetoDoAmbiente({ KDP_TETO_DIA: '2' }), 2);
+  assert.strictEqual(tetoDoAmbiente({ KDP_TETO_DIA: '0' }), 0);
+  assert.strictEqual(tetoDoAmbiente({}), 5);
+  assert.strictEqual(tetoDoAmbiente({ KDP_TETO_DIA: 'abc' }), 5);
+  assert.strictEqual(tetoDoAmbiente({ KDP_TETO_DIA: '-1' }), 5);
+});
+
+test('registro: ausente e vazio, anotar usa o dia de Sao Paulo (23h de la ja e o dia seguinte em UTC)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'teto-kdp-'));
+  const arq = path.join(dir, 'kdp.jsonl');
+  assert.deepStrictEqual(lerRegistro(arq), []);
+  anotarPublicacao('livro-1', { arquivo: arq, agora: new Date('2026-12-02T02:30:00Z') });   // 23h30 de 01/12 em Sao Paulo
+  const linhas = lerRegistro(arq);
+  assert.strictEqual(linhas.length, 1);
+  assert.strictEqual(JSON.parse(linhas[0]).dia, '2026-12-01');
+  assert.strictEqual(vagasDoDia(linhas, '2026-12-01', 5), 4);
+});
