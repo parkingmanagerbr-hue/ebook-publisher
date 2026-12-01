@@ -115,11 +115,14 @@ async function publicarRodada() {
   const pedido = Number(arg('limite', '1'));
   const seco = process.argv.includes('--dry-run');
   // Teto diario de TENTATIVAS (KDP_TETO_DIA, padrao 5): o laco chama este script a cada volta.
+  const ate = tetoKdp.limiteSemanalAte();
+  if (ate) { log.info('KDP no limite semanal de criacao de livros ate ' + new Date(ate).toISOString() + ' — nada a publicar'); return { publicados: 0, falhas: 0, limiteSemanal: true }; }
   const teto = tetoKdp.tetoDoAmbiente();
   const vagas = tetoKdp.vagasDoDia(tetoKdp.lerRegistro(), require('../src/agents/gplayRegras').diaDoNegocio(), teto);
   if (!vagas) { log.info('teto do dia atingido (' + teto + ') — nada a publicar no KDP'); return { publicados: 0, falhas: 0, teto: true }; }
   const limite = Math.min(pedido, vagas);
-  const candidatos = buscarPendentes(limite);
+  const jaTentados = tetoKdp.idsDeHoje(tetoKdp.lerRegistro(), require('../src/agents/gplayRegras').diaDoNegocio());
+  const candidatos = buscarPendentes(limite).filter(c => !jaTentados.has(String(c.id)));
   const itens = filaDaRodada(candidatos, limite, {
     fatiaEstrangeira: Number(process.env.FATIA_ESTRANGEIRA || 0.4),
     rodada: Math.floor(Date.now() / 1800000),
@@ -165,6 +168,11 @@ async function publicarRodada() {
       } else {
         falhas++;
         log.error('FALHA "' + umaLinha(e.title, 50) + '": ' + umaLinha(r && r.error, 160));
+        if (r && r.error === 'KDP_LIMITE_SEMANAL') {
+          const ate2 = tetoKdp.marcarLimiteSemanal();
+          log.warn('KDP no limite semanal — parando as tentativas ate ' + new Date(ate2).toISOString());
+          break;
+        }
       }
     } catch (err) {
       falhas++;

@@ -2290,6 +2290,7 @@ async function publishToAmazon(ebook) {
                       !finalUrl.includes('/details') && !finalUrl.includes('/title-setup/kindle/new');
     const onBookshelf = finalUrl.includes('/bookshelf');
     const notAuthPage = !isAuthUrl(finalUrl); // prevent false positive when stuck on signin
+    let motivoFalha = null;
     const reallyPublished = published && (leftSetup || onBookshelf) && notAuthPage;
     log.info('Amazon KDP done! buttonClicked=' + published + ' leftSetup=' + leftSetup +
              ' bookshelf=' + onBookshelf + ' published=' + reallyPublished + ' URL: ' + finalUrl.slice(0, 80));
@@ -2313,6 +2314,11 @@ async function publishToAmazon(ebook) {
           }).filter(Boolean);
         return { errors: [...new Set(errors)].slice(0, 12), flagged: [...new Set(flagged)].slice(0, 8) };
       }).catch(() => ({ errors: [], flagged: [] }));
+      const textoDaPagina = await page.evaluate(() => document.body.innerText).catch(() => '');
+      if (require('./kdpRegras').ehLimiteSemanalDoKdp(textoDaPagina)) {
+        motivoFalha = 'KDP_LIMITE_SEMANAL';
+        log.error('KDP_LIMITE_SEMANAL: limite semanal de criacao de livros atingido (zera no domingo 00:00 UTC)');
+      }
       const step = finalUrl.includes('/pricing') ? 'pricing' : 'details';
       // O KDP devolve dezenas de avisos de tela junto com o erro de verdade:
       // sem filtrar, a causa (ex.: "Adicione uma categoria") some no meio.
@@ -2328,7 +2334,7 @@ async function publishToAmazon(ebook) {
 
     if (USE_REMOTE) { await page.close().catch(() => {}); await browser.disconnect(); }
     else { await browser.close(); }
-    return { success: reallyPublished, url: reallyPublished ? finalUrl : null, platform: 'amazon' };
+    return { success: reallyPublished, url: reallyPublished ? finalUrl : null, platform: 'amazon', ...(motivoFalha ? { error: motivoFalha } : {}) };
 
   } catch (err) {
     log.error('Amazon error: ' + err.message);

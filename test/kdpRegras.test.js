@@ -5,7 +5,7 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { ehBotaoDeCategoria, melhorBotaoDeCategoria, errosQueImportam, idiomaDoKdp, cabeNoKdp } = require('../src/agents/kdpRegras');
+const { ehBotaoDeCategoria, melhorBotaoDeCategoria, errosQueImportam, idiomaDoKdp, cabeNoKdp, ehLimiteSemanalDoKdp } = require('../src/agents/kdpRegras');
 
 test('REGRESSAO: o botao novo ("Editar categorias") e reconhecido', () => {
   assert.strictEqual(ehBotaoDeCategoria({ tag: 'BUTTON', id: 'categories-modal-button', texto: 'Editar categorias' }), true);
@@ -185,10 +185,20 @@ test('idioma do KDP: cada idioma que o KDP tem vira o valor da opcao; o resto NA
   assert.strictEqual(idiomaDoKdp(undefined), null);
 });
 
-test('titulo + subtitulo: 200 cabe, 201 nao, vazio nao', () => {
+test('titulo + subtitulo: o limite e de 200 BYTES (letras ASCII = 1, japones = 3)', () => {
   assert.strictEqual(cabeNoKdp({ title: 'a'.repeat(120), subtitle: 'b'.repeat(80) }), true);
   assert.strictEqual(cabeNoKdp({ title: 'a'.repeat(120), subtitle: 'b'.repeat(81) }), false);
+  // 28 + 42 letras japonesas = 70 letras mas 210 bytes: o caso real que o KDP barrou
+  assert.strictEqual(cabeNoKdp({ title: 'あ'.repeat(28), subtitle: 'あ'.repeat(42) }), false);
+  assert.strictEqual(cabeNoKdp({ title: 'あ'.repeat(30), subtitle: 'あ'.repeat(36) }), true);   // 198 bytes
   assert.strictEqual(cabeNoKdp({ title: 'Livro' }), true);
   assert.strictEqual(cabeNoKdp({ title: '' }), false);
   assert.strictEqual(cabeNoKdp(null), false);
+});
+
+test('aviso de limite semanal do KDP: o modal real e reconhecido, o aviso dos 200 caracteres nao', () => {
+  assert.strictEqual(ehLimiteSemanalDoKdp('Limite de criação de livros atingido Você atingiu seu limite semanal de criação de livros para esse formato.'), true);
+  assert.strictEqual(ehLimiteSemanalDoKdp('You have reached your weekly limit'), true);
+  assert.strictEqual(ehLimiteSemanalDoKdp('O tamanho combinado do título e do subtítulo não pode exceder 200 caracteres.'), false);
+  assert.strictEqual(ehLimiteSemanalDoKdp(undefined), false);
 });

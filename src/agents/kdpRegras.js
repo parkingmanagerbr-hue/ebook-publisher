@@ -184,10 +184,26 @@ function idiomaDoKdp(language) {
   return IDIOMAS_DO_KDP[sigla] || null;
 }
 
-/** O KDP recusa titulo + subtitulo com mais de 200 caracteres. Pura. */
+/**
+ * O KDP recusa titulo + subtitulo com mais de 200 — e o que ele conta sao BYTES
+ * em UTF-8, nao letras: um livro japones de 28 + 42 letras (204 bytes) foi barrado
+ * em 01/12/2026 com "nao pode exceder 200 caracteres". Pura.
+ */
 function cabeNoKdp(livro) {
-  const n = String((livro && livro.title) || '').length + String((livro && livro.subtitle) || '').length;
+  const n = Buffer.byteLength(String((livro && livro.title) || '')) + Buffer.byteLength(String((livro && livro.subtitle) || ''));
   return n > 0 && n <= 200;
+}
+
+/**
+ * Aviso do KDP "Limite de criacao de livros atingido — limite semanal de criacao
+ * para esse formato, redefinido no domingo a meia-noite UTC". Em 01/12/2026 ele
+ * apareceu como modal e o publicador so achava OUTRO texto na pagina ("titulo +
+ * subtitulo nao pode exceder 200 caracteres"): cinco tentativas, cinco rascunhos
+ * perdidos de vaga e uma causa errada diagnosticada duas vezes. Pura.
+ */
+function ehLimiteSemanalDoKdp(texto) {
+  return /limite (semanal )?de cria[cç][aãõ]o de livros/i.test(String(texto || ''))
+      || /weekly (book )?creation limit|reached your weekly limit/i.test(String(texto || ''));
 }
 
 module.exports = {
@@ -197,5 +213,5 @@ module.exports = {
   ehBotaoDePublicar,
   ehBotaoDeCategoria, melhorBotaoDeCategoria, errosQueImportam,
   mercadoDoCampo, precoDoMercado, royaltyPara,
-  idiomaDoKdp, cabeNoKdp, IDIOMAS_DO_KDP,
+  idiomaDoKdp, cabeNoKdp, IDIOMAS_DO_KDP, ehLimiteSemanalDoKdp,
 };
