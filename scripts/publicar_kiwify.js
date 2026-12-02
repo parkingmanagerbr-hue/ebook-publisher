@@ -159,7 +159,13 @@ function anotarRecusa() {
 }
 
 async function principal() {
-  const limite = Number(arg('limite', '3'));
+  const limitePedido = Number(arg('limite', '3'));
+  // Teto diario da loja (KIWIFY_TETO_DIA, padrao 50), contado so com publicacao feita.
+  const tetoKdp = require('../src/core/tetoKdp');
+  const REG_KIWIFY = process.env.KIWIFY_REGISTRO || '/app/data/kiwify_publicados.jsonl';
+  const vagasDia = tetoKdp.vagasDoDia(tetoKdp.lerRegistro(REG_KIWIFY), require('../src/agents/gplayRegras').diaDoNegocio(), Number(process.env.KIWIFY_TETO_DIA || 50));
+  if (!vagasDia) { log.info('teto diario da Kiwify atingido — nada a publicar hoje'); return { publicados: 0, falhas: 0, recusados: 0, teto: true }; }
+  const limite = Math.min(limitePedido, vagasDia);
   const seco = temFlag('dry-run');
   // O 429 da Kiwify e teto de CONTA (273 produtos desde 25/09/2026), nao
   // ritmo: continuou tres dias depois. Tentar a cada 30 min so tira o Chrome
@@ -214,6 +220,7 @@ async function principal() {
         const r = await publicarNaKiwify(pagina, dados, { cred, verificarEntrega });
         gravarResultado(livro.id, r.id, r.url, r.checkout);
         publicados++;
+        tetoKdp.anotarPublicacao(livro.id, { arquivo: REG_KIWIFY });
         seguidasPorRitmo = 0;
         log.info((r.jaExistia ? 'ja existia' : 'publicado') + ': "' + umaLinha(livro.title) + '" -> ' + r.url);
       } catch (e) {

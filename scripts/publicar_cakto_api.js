@@ -20,6 +20,8 @@ const { ehErroDaLoja } = require('../src/agents/higieneCakto');
 const { resumoDaPublicacao, nomeDistintoCakto, chaveDeTitulo } = require('../src/agents/caktoApiRegras');
 const { filaDaRodada, resumoDaFila } = require('../src/core/filaIdioma');
 const { travar } = require('../src/core/travaLocal');
+const tetoKdp = require('../src/core/tetoKdp');
+const REG_CAKTO = process.env.CAKTO_REGISTRO || '/app/data/cakto_publicados.jsonl';
 const { ehSemSessao, renovarDoChrome } = require('../src/core/sessaoCakto');
 const { precoDaLoja } = require('../src/core/precoProprio');
 
@@ -32,7 +34,11 @@ const temFlag = n => process.argv.includes('--' + n);
 const umaLinha = (s, n = 60) => String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n);
 
 async function principal() {
-  const limite = Number(arg('limite', '6'));
+  const limitePedido = Number(arg('limite', '6'));
+  // Teto diario da loja (CAKTO_TETO_DIA, padrao 50), contado so com publicacao feita.
+  const vagasDia = tetoKdp.vagasDoDia(tetoKdp.lerRegistro(REG_CAKTO), require('../src/agents/gplayRegras').diaDoNegocio(), Number(process.env.CAKTO_TETO_DIA || 50));
+  if (!vagasDia) { log.info('teto diario da Cakto atingido — nada a publicar hoje'); return { publicados: 0, falhas: 0, recusados: 0, teto: true }; }
+  const limite = Math.min(limitePedido, vagasDia);
   const seco = temFlag('dry-run');
   const soltar = seco ? () => {} : travar('cakto', { avisar: m => log.warn(m) });
   if (!soltar) { log.warn('ja existe um publicador da Cakto rodando — saindo'); return { publicados: 0, falhas: 0, recusados: 0, travado: true }; }
@@ -138,6 +144,7 @@ async function rodar(limite, seco) {
       // oferta (e o que /api/offers/{shortcode}/ aceita).
       if (r.shortcode) grava.run(r.shortcode, e.nomeNaLoja, e.id);
       publicados++;
+      tetoKdp.anotarPublicacao(e.id, { arquivo: REG_CAKTO });
       log.info('publicado ' + resumoDaPublicacao(e.nomeNaLoja, r.shortcode, r.ajustes) + ' -> ' + r.checkout);
     } catch (err) {
       falhas++;
