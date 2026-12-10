@@ -7,8 +7,7 @@
  * antigos da conta NUNCA publicam, mesmo completos — o que funciona e criar
  * titulo NOVO a partir de um Chrome ja logado.
  *
- * KDP Select fica DESLIGADO: o dono decidiu manter os livros vendendo nas tres
- * lojas, e o Select exige exclusividade.
+ * KDP Select fica LIGADO em todos os livros (decisao do dono, 10/12/2026).
  *
  * Uso:
  *   node scripts/publicar_kdp_local.js --limite=1
@@ -115,8 +114,6 @@ async function publicarRodada() {
   const pedido = Number(arg('limite', '1'));
   const seco = process.argv.includes('--dry-run');
   // Teto diario de TENTATIVAS (KDP_TETO_DIA, padrao 5): o laco chama este script a cada volta.
-  const ate = tetoKdp.limiteSemanalAte();
-  if (ate) { log.info('KDP no limite semanal de criacao de livros ate ' + new Date(ate).toISOString() + ' — nada a publicar'); return { publicados: 0, falhas: 0, limiteSemanal: true }; }
   const teto = tetoKdp.tetoDoAmbiente();
   const vagas = tetoKdp.vagasDoDia(tetoKdp.lerRegistro(), require('../src/agents/gplayRegras').diaDoNegocio(), teto);
   if (!vagas) { log.info('teto do dia atingido (' + teto + ') — nada a publicar no KDP'); return { publicados: 0, falhas: 0, teto: true }; }
@@ -158,8 +155,8 @@ async function publicarRodada() {
       const r = await publishToAmazon({
         title: e.title, subtitle: e.subtitle, topic: e.topic, description: e.description,
         language: e.language, price: e.price, pdfPath: pdfLocal, coverPath: capaKdp,
-        // Sem exclusividade: o mesmo livro segue na Hotmart, Cakto e Kiwify.
-        kdpSelect: false,
+        // KDP Select ligado (decisao do dono, 10/12/2026).
+        kdpSelect: true,
       });
       if (r && r.success && (r.url || r.productId)) {
         gravarResultado(e.id, r.productId || '', r.url || '');
@@ -168,11 +165,6 @@ async function publicarRodada() {
       } else {
         falhas++;
         log.error('FALHA "' + umaLinha(e.title, 50) + '": ' + umaLinha(r && r.error, 160));
-        if (r && r.error === 'KDP_LIMITE_SEMANAL') {
-          const ate2 = tetoKdp.marcarLimiteSemanal();
-          log.warn('KDP no limite semanal — parando as tentativas ate ' + new Date(ate2).toISOString());
-          break;
-        }
       }
     } catch (err) {
       falhas++;

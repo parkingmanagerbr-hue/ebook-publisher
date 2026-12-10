@@ -40,33 +40,9 @@ function anotarPublicacao(id, { arquivo = REGISTRO, disco = fs, agora = new Date
   disco.appendFileSync(arquivo, JSON.stringify({ dia: diaDoNegocio(agora), id, quando: agora.toISOString() }) + '\n');
 }
 
-/** Proximo domingo 00:00 UTC (quando o KDP zera o limite semanal), em ms. Pura. */
-function proximoDomingoUtc(agora = new Date()) {
-  const d = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate()));
-  const falta = (7 - d.getUTCDay()) % 7 || 7;   // domingo = 0; se hoje e domingo, o proximo e daqui a 7 dias
-  return d.getTime() + falta * 86400000;
-}
-
-const LIMITE_SEMANAL = process.env.KDP_LIMITE_SEMANAL || '/app/data/kdp_limite_semanal.json';
-
-/** Ate quando o KDP esta no limite semanal (ms), ou 0 se nao esta. Arquivo ausente/ilegivel = livre. */
-function limiteSemanalAte(agora = Date.now(), arquivo = LIMITE_SEMANAL, disco = fs) {
-  try {
-    const ate = Number(JSON.parse(disco.readFileSync(arquivo, 'utf8')).ate);
-    return Number.isFinite(ate) && ate > agora ? ate : 0;
-  } catch (_) { return 0; }   // protocolo: sem marca = tenta (o KDP e quem recusa)
-}
-
-function marcarLimiteSemanal(agora = new Date(), arquivo = LIMITE_SEMANAL, disco = fs) {
-  const ate = proximoDomingoUtc(agora);
-  disco.writeFileSync(arquivo + '.tmp', JSON.stringify({ ate, marcadoEm: agora.toISOString() }));
-  disco.renameSync(arquivo + '.tmp', arquivo);
-  return ate;
-}
-
 function tetoDoAmbiente(env = process.env) {
   const n = Number(env.KDP_TETO_DIA);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : TETO_PADRAO;
 }
 
-module.exports = { proximoDomingoUtc, limiteSemanalAte, marcarLimiteSemanal, idsDeHoje, vagasDoDia, lerRegistro, anotarPublicacao, tetoDoAmbiente, REGISTRO, TETO_PADRAO };
+module.exports = { idsDeHoje, vagasDoDia, lerRegistro, anotarPublicacao, tetoDoAmbiente, REGISTRO, TETO_PADRAO };

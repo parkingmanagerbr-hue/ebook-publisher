@@ -194,18 +194,6 @@ function cabeNoKdp(livro) {
   return n > 0 && n <= 200;
 }
 
-/**
- * Aviso do KDP "Limite de criacao de livros atingido — limite semanal de criacao
- * para esse formato, redefinido no domingo a meia-noite UTC". Em 01/12/2026 ele
- * apareceu como modal e o publicador so achava OUTRO texto na pagina ("titulo +
- * subtitulo nao pode exceder 200 caracteres"): cinco tentativas, cinco rascunhos
- * perdidos de vaga e uma causa errada diagnosticada duas vezes. Pura.
- */
-function ehLimiteSemanalDoKdp(texto) {
-  return /limite (semanal )?de cria[cç][aãõ]o de livros/i.test(String(texto || ''))
-      || /weekly (book )?creation limit|reached your weekly limit/i.test(String(texto || ''));
-}
-
 module.exports = {
   respostaGuardadaKdp, PRAZO_CACHE_KDP_MS,
   ehBloqueioDeConta,
@@ -213,5 +201,5 @@ module.exports = {
   ehBotaoDePublicar,
   ehBotaoDeCategoria, melhorBotaoDeCategoria, errosQueImportam,
   mercadoDoCampo, precoDoMercado, royaltyPara,
-  idiomaDoKdp, cabeNoKdp, IDIOMAS_DO_KDP, ehLimiteSemanalDoKdp,
+  idiomaDoKdp, cabeNoKdp, IDIOMAS_DO_KDP,
 };

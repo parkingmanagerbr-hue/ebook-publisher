@@ -1823,17 +1823,25 @@ async function publishToAmazon(ebook) {
           const out = [];
           selects.forEach((s, idx) => {
             const opts = [...s.options];
-            const opt = idx === 0 ? opts.find(o => /A obra inteira, com pouca/i.test(o.text)) : opts.find(o => /^Nenhuma/i.test(o.text.trim()));
+            // Textos: "Algumas seções, com pouca ou nenhuma edição" (escolha do dono em 09/12/2026).
+            // Antes gravava "A obra inteira" e o KDP aceitava, mas não era o que o dono declarava.
+            // Declaracao padrao do dono (igual ao livro B2B publicado a mao, 10/12/2026):
+            // Textos = algumas secoes; Imagens = uma ou algumas geradas por IA; Traducoes = nenhuma.
+            const preferido = [/Algumas se[çc][õo]es, com pouca/i, /^Uma ou algumas imagens geradas por IA, com pouca/i, /^Nenhuma/i][idx] || /^Nenhuma/i;
+            const opt = opts.find(o => preferido.test(o.text.trim()));
             if (opt) { setter.call(s, opt.value); s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); out.push(opt.text.trim().slice(0, 18)); }
           });
           return out.join(' | ');
         }).catch(() => 'sel-err');
         await sleep(1500);
-        try {
-          const th = await page.evaluateHandle(() => [...document.querySelectorAll('input[type=text],textarea')].find(i => /ChatGPT|ferramenta/i.test(i.placeholder || '') && i.offsetParent) || null);
-          const tel = th.asElement();
-          if (tel) { await tel.click(); await tel.type('ChatGPT', { delay: 30 }); await page.keyboard.press('Tab'); }
-        } catch {}
+        // Ferramentas de IA: Claude para texto e Gemini para imagem (padrao do dono).
+        for (const [dica, ferramenta] of [[/ChatGPT|Por exemplo, ChatGPT/i, 'Claude'], [/DALL-E|Por exemplo, DALL-E/i, 'Gemini']]) {
+          try {
+            const th = await page.evaluateHandle((re) => [...document.querySelectorAll('input[type=text],textarea')].find(i => new RegExp(re.source, re.flags).test(i.placeholder || '') && i.offsetParent) || null, { source: dica.source, flags: dica.flags });
+            const tel = th.asElement();
+            if (tel) { await tel.click(); await tel.type(ferramenta, { delay: 30 }); await page.keyboard.press('Tab'); }
+          } catch {}
+        }
         aiResult = 'ai-sim: ' + selResult;
       } else {
         aiResult = 'ai-radio-not-found';
@@ -2165,7 +2173,9 @@ async function publishToAmazon(ebook) {
     // Royalty pela FAIXA do preco: 70% so vale entre US$ 2,99 e 9,99 — marcar
     // 70% fora da faixa (ou 35% dentro dela) faz a pagina recusar ou pagar menos
     // do que poderia. A escolha vem de kdpRegras (testada).
-    const faixaRoyalty = royaltyPara(parseFloat(process.env.KDP_PRICE_USD || '2.99'));
+    // KDP_ROYALTY=70 volta à regra por faixa (70% entre 2,99 e 9,99). Padrão: 35%,
+    // como o dono configurou os rascunhos em 09/12/2026.
+    const faixaRoyalty = process.env.KDP_ROYALTY === '70' ? royaltyPara(parseFloat(process.env.KDP_PRICE_USD || '2.99')) : '35_PERCENT';
     const royaltyMarcado = await page.evaluate(alvo => {
       const radios = [...document.querySelectorAll('input[type="radio"]')];
       const querido = alvo === '70_PERCENT' ? '70' : '35';
@@ -2314,11 +2324,6 @@ async function publishToAmazon(ebook) {
           }).filter(Boolean);
         return { errors: [...new Set(errors)].slice(0, 12), flagged: [...new Set(flagged)].slice(0, 8) };
       }).catch(() => ({ errors: [], flagged: [] }));
-      const textoDaPagina = await page.evaluate(() => document.body.innerText).catch(() => '');
-      if (require('./kdpRegras').ehLimiteSemanalDoKdp(textoDaPagina)) {
-        motivoFalha = 'KDP_LIMITE_SEMANAL';
-        log.error('KDP_LIMITE_SEMANAL: limite semanal de criacao de livros atingido (zera no domingo 00:00 UTC)');
-      }
       const step = finalUrl.includes('/pricing') ? 'pricing' : 'details';
       // O KDP devolve dezenas de avisos de tela junto com o erro de verdade:
       // sem filtrar, a causa (ex.: "Adicione uma categoria") some no meio.

@@ -5,7 +5,7 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { ehBotaoDeCategoria, melhorBotaoDeCategoria, errosQueImportam, idiomaDoKdp, cabeNoKdp, ehLimiteSemanalDoKdp } = require('../src/agents/kdpRegras');
+const { ehBotaoDeCategoria, melhorBotaoDeCategoria, errosQueImportam, idiomaDoKdp, cabeNoKdp } = require('../src/agents/kdpRegras');
 
 test('REGRESSAO: o botao novo ("Editar categorias") e reconhecido', () => {
   assert.strictEqual(ehBotaoDeCategoria({ tag: 'BUTTON', id: 'categories-modal-button', texto: 'Editar categorias' }), true);
@@ -196,9 +196,3 @@ test('titulo + subtitulo: o limite e de 200 BYTES (letras ASCII = 1, japones = 3
   assert.strictEqual(cabeNoKdp(null), false);
 });
 
-test('aviso de limite semanal do KDP: o modal real e reconhecido, o aviso dos 200 caracteres nao', () => {
-  assert.strictEqual(ehLimiteSemanalDoKdp('Limite de criação de livros atingido Você atingiu seu limite semanal de criação de livros para esse formato.'), true);
-  assert.strictEqual(ehLimiteSemanalDoKdp('You have reached your weekly limit'), true);
-  assert.strictEqual(ehLimiteSemanalDoKdp('O tamanho combinado do título e do subtítulo não pode exceder 200 caracteres.'), false);
-  assert.strictEqual(ehLimiteSemanalDoKdp(undefined), false);
-});
