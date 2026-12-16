@@ -43,7 +43,9 @@ function rodarAqui(js, { timeout = 180000, dir = '/app' } = {}) {
   const arq = path.join(dir, 'cmd_aqui_' + process.pid + '_' + Date.now() + '.js');
   fs.writeFileSync(arq, js);
   try {
-    return execFileSync(process.execPath, [arq], { cwd: dir, encoding: 'utf8', timeout, maxBuffer: 8 * 1024 * 1024 });
+    // 256 MB: a lista de livros da VPS (capas_kiwify) passou de 8 MB em 16/12/2026 e o
+    // teto antigo derrubava a rodada inteira com ENOBUFS.
+    return execFileSync(process.execPath, [arq], { cwd: dir, encoding: 'utf8', timeout, maxBuffer: 256 * 1024 * 1024 });
   } finally {
     try { fs.unlinkSync(arq); } catch (_) { /* protocolo: arquivo temporario */ }
   }

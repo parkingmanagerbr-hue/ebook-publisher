@@ -79,3 +79,12 @@ test('rodarAqui: arquivo que ja sumiu na limpeza nao derruba a saida', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aqui-'));
   assert.strictEqual(rodarAqui("require('fs').unlinkSync(__filename); console.log('ok')", { dir }).trim(), 'ok');
 });
+
+test('rodarAqui aceita saida grande (lista de livros da VPS passa de 8 MB): nao estoura ENOBUFS', () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const { rodarAqui } = require('../src/core/modoServidor');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aqui-'));
+  // 12 MB de saida: com o teto antigo (8 MB) o execFileSync lancava ENOBUFS.
+  const saida = rodarAqui("process.stdout.write('x'.repeat(12 * 1024 * 1024))", { dir });
+  assert.strictEqual(saida.length, 12 * 1024 * 1024);
+});
