@@ -112,7 +112,7 @@ async function rodar(limite, seco) {
   if (!pendentes.length) return { publicados: 0, falhas: 0, recusados: 0 };
 
   let urlEntrega = null;
-  try { urlEntrega = require('../src/core/entrega').urlEntrega; } catch (_) { /* sem segredo: publica pausado */ }
+  try { urlEntrega = require('../src/core/entrega').urlEntrega; } catch (_) { console.warn('[erro ignorado] scripts/publicar_cakto_api.js:rodar:', (_ && _.message) || _); /* sem segredo: publica pausado */ }
 
   let H = await cabecalhos();
   let renovou = false;   // uma renovacao do cookie por rodada

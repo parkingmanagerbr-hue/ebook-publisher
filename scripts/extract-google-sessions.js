@@ -156,7 +156,7 @@ function readCookiesFromProfile(profileDir, aesKey, domains) {
     db.close();
     return cookies;
   } finally {
-    try { fs.unlinkSync(tmpDb); } catch {}
+    try { fs.unlinkSync(tmpDb); } catch (erro) { console.warn('[erro ignorado] scripts/extract-google-sessions.js:readCookiesFromProfile:', (erro && erro.message) || erro); }
   }
 }
 

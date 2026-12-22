@@ -2,6 +2,7 @@
  * PdfAgent — Geração de PDF profissional do e-book
  * Usa pdfkit com formatação de livro real + ilustrações AI por capítulo
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
@@ -212,7 +213,7 @@ async function generatePDF(ebookBruto, coverPath) {
     doc.image(capa.caminho, 0, 0, { width: doc.page.width, height: doc.page.height });
     if (capa.temporario) {
       logger.info('capa embutida em JPEG: ' + capa.kbAntes + ' KB -> ' + capa.kbDepois + ' KB');
-      try { fs.unlinkSync(capa.caminho); } catch (_) { /* protocolo: temporario ja lido pelo doc.image */ }
+      try { fs.unlinkSync(capa.caminho); } catch (_) { erroIgnorado('agents/pdfAgent.js:generatePDF', _); /* protocolo: temporario ja lido pelo doc.image */ }
     }
   } else {
     // Capa simples sem imagem
@@ -315,7 +316,7 @@ async function generatePDF(ebookBruto, coverPath) {
       doc.image(illustPath, 60, doc.y, { width: illW, height: illH });
       doc.y += illH + 14;
       // Limpar arquivo temporário
-      try { fs.unlinkSync(illustPath); } catch (_) {}
+      try { fs.unlinkSync(illustPath); } catch (_) { erroIgnorado('agents/pdfAgent.js:generatePDF', _); }
     }
 
     // Número do capítulo (fundo colorido)

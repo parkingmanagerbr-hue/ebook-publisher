@@ -48,7 +48,7 @@ async function main() {
     const u = r.url();
     if (r.request().method() === 'GET' || RUIDO.test(u)) return;
     let txt = '';
-    try { txt = (await r.text()).slice(0, 300).replace(/\s+/g, ' '); } catch {}
+    try { txt = (await r.text()).slice(0, 300).replace(/\s+/g, ' '); } catch (erro) { console.warn('[erro ignorado] scripts/gravar_upload_capa.js:main:', (erro && erro.message) || erro); }
     registrar('<<< ' + r.status() + ' ' + u.slice(0, 110) + (txt ? '  :: ' + txt : ''));
   });
 

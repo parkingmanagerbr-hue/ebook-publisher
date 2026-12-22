@@ -38,7 +38,7 @@ async function main() {
         console.log('\n✅ Sessão mantida. Setup cancelado.');
         process.exit(0);
       }
-    } catch (_) {}
+    } catch (_) { console.warn('[erro ignorado] scripts/setup-cakto.js:main:', (_ && _.message) || _); }
   }
 
   console.log('\nVocê já está logado no Cakto no Chrome. Vamos exportar essa sessão.');

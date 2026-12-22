@@ -19,6 +19,7 @@
  * Uso:
  *   node src/agents/regenCovers.js --limite=40
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs = require('fs');
 const path = require('path');
 
@@ -171,7 +172,7 @@ async function regerar(opts) {
           db.prepare('INSERT OR REPLACE INTO cover_viral_v2 (ebook_id, quando) VALUES (?,?)').run(e.id, Date.now());
           // Reabrir para upload: sem isso o aplicador pula o produto por ja
           // constar como feito, e a capa nova ficaria so no disco do VPS.
-          try { db.prepare('DELETE FROM cover_backfill WHERE produto = ?').run(String(e.pid)); } catch {}
+          try { db.prepare('DELETE FROM cover_backfill WHERE produto = ?').run(String(e.pid)); } catch (erro) { erroIgnorado('agents/regenCovers.js:regerar', erro); }
         }
         ok++;
         log.info('OK  ' + e.pid + ' ' + String(e.title).slice(0, 42) + ' -> ' + path.basename(caminho));
@@ -179,7 +180,7 @@ async function regerar(opts) {
         // No passe TODAS o gerador devolve null justamente quando pulou por
         // falta de gancho — contar como "sem gancho" e nao como falha do
         // e-book, senao o relatorio esconde que o problema e a IA de texto.
-        if (todas) { semGancho++; try { contarTentativa(db, e.id); } catch {} }
+        if (todas) { semGancho++; try { contarTentativa(db, e.id); } catch (erro) { erroIgnorado('agents/regenCovers.js:regerar', erro); } }
         log.warn('FALHA ' + e.pid + ' — gerador nao devolveu arquivo');
       }
     } catch (err) {

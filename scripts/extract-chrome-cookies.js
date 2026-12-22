@@ -87,7 +87,7 @@ async function extractPlatform(platformKey, config) {
   if (fs.existsSync(sessionFile)) {
     try {
       previousSession = JSON.parse(fs.readFileSync(sessionFile, 'utf8'));
-    } catch (e) {}
+    } catch (e) { console.warn('[erro ignorado] scripts/extract-chrome-cookies.js:extractPlatform:', (e && e.message) || e); }
   }
 
   const session = {

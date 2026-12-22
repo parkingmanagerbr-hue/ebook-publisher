@@ -203,7 +203,7 @@ async function runCycle() {
      './src/agents/publisherHotmart', './src/agents/publisherCakto',
      './src/core/aiClient', './src/agents/audiobookAgent',
      './src/agents/edgeTtsAgent'].forEach(m => {
-      try { delete require.cache[require.resolve(m)]; } catch {}
+      try { delete require.cache[require.resolve(m)]; } catch (erro) { console.warn('[erro ignorado] megaAgent.js:runCycle:', (erro && erro.message) || erro); }
     });
 
     const { runPipeline } = require('./src/index');

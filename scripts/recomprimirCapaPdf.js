@@ -94,7 +94,7 @@ function jaFeitos(diario = DIARIO) {
   const feitos = new Set();
   if (!fs.existsSync(diario)) return feitos;
   for (const l of fs.readFileSync(diario, 'utf8').split('\n')) {
-    try { const j = JSON.parse(l); if (j.resultado !== 'seria-substituido') feitos.add(j.arquivo); } catch (_) { /* protocolo: linha vazia ou cortada */ }
+    try { const j = JSON.parse(l); if (j.resultado !== 'seria-substituido') feitos.add(j.arquivo); } catch (_) { console.warn('[erro ignorado] scripts/recomprimirCapaPdf.js:jaFeitos:', (_ && _.message) || _); /* protocolo: linha vazia ou cortada */ }
   }
   return feitos;
 }

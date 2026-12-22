@@ -78,7 +78,7 @@ function mapaDeLivros(linhas, produtos) {
 function apagarCopias(mapa, unlink = fs.unlinkSync) {
   let n = 0;
   for (const caminho of (mapa || new Map()).values()) {
-    try { unlink(caminho); n++; } catch (_) { /* protocolo: copia ja ausente */ }
+    try { unlink(caminho); n++; } catch (_) { console.warn('[erro ignorado] scripts/capas_kiwify.js:apagarCopias:', (_ && _.message) || _); /* protocolo: copia ja ausente */ }
   }
   return n;
 }
@@ -92,7 +92,7 @@ function baixarCapas(fila) {
     for (const i of fila) {
       const destino = path.join(TMP, i.id + path.extname(i.capa || '.png'));
       try { fs.copyFileSync(i.capa, destino); if (fs.statSync(destino).size > 1000) mapa.set(i.id, destino); }
-      catch (_) { /* protocolo: capa ausente fica fora do mapa e vira "sem-capa" */ }
+      catch (_) { console.warn('[erro ignorado] scripts/capas_kiwify.js:baixarCapas:', (_ && _.message) || _); /* protocolo: capa ausente fica fora do mapa e vira "sem-capa" */ }
     }
     return mapa;
   }
@@ -123,7 +123,7 @@ function lerFeitos() {
   if (!fs.existsSync(PROGRESSO)) return feitos;
   const linhas = fs.readFileSync(PROGRESSO, 'utf8').split('\n');
   for (const l of linhas) {
-    try { const o = JSON.parse(l); if (o.resultado === 'ok') feitos.add(o.id); } catch (_) { /* protocolo: linha vazia ou cortada */ }
+    try { const o = JSON.parse(l); if (o.resultado === 'ok') feitos.add(o.id); } catch (_) { console.warn('[erro ignorado] scripts/capas_kiwify.js:lerFeitos:', (_ && _.message) || _); /* protocolo: linha vazia ou cortada */ }
   }
   // Quem desistiu tambem sai da fila (o painel recusa sempre o mesmo produto).
   const fora = desistidos(linhas);

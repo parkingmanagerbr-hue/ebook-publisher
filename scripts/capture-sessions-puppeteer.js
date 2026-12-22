@@ -112,7 +112,7 @@ async function capturePlatform(platformKey, config) {
       }
       return d;
     });
-  } catch (e) {}
+  } catch (e) { console.warn('[erro ignorado] scripts/capture-sessions-puppeteer.js:capturePlatform:', (e && e.message) || e); }
 
   // Capturar sessionStorage
   let sessionStorage = {};
@@ -125,7 +125,7 @@ async function capturePlatform(platformKey, config) {
       }
       return d;
     });
-  } catch (e) {}
+  } catch (e) { console.warn('[erro ignorado] scripts/capture-sessions-puppeteer.js:capturePlatform:', (e && e.message) || e); }
 
   const finalUrl = page.url();
 

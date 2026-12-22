@@ -1,4 +1,5 @@
 'use strict';
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const { createLogger } = require('../../core/logger');
 const logger = createLogger('index');
 /**
@@ -131,7 +132,7 @@ function saveGenieState(service, email, result) {
     fs.mkdirSync(GENIA_DIR, { recursive: true });
 
     let log = [];
-    try { log = JSON.parse(fs.readFileSync(LOG_FILE, 'utf8')); } catch {}
+    try { log = JSON.parse(fs.readFileSync(LOG_FILE, 'utf8')); } catch (erro) { erroIgnorado('agents/webEbookAgents/index.js:saveGenieState', erro); }
 
     log.unshift({
       timestamp: new Date().toISOString(),
@@ -145,7 +146,7 @@ function saveGenieState(service, email, result) {
     // Manter só os últimos 200 registros
     if (log.length > 200) log = log.slice(0, 200);
     fs.writeFileSync(LOG_FILE, JSON.stringify(log, null, 2));
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/webEbookAgents/index.js:saveGenieState', erro); }
 }
 
 /**

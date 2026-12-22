@@ -322,7 +322,7 @@ async function main() {
         ultimoErro = err;
         console.log('  erro: ' + String(err.message).slice(0, 100));
       }
-      for (const f of [pdfLocal, capaLocal]) { try { fs.unlinkSync(f); } catch {} }
+      for (const f of [pdfLocal, capaLocal]) { try { fs.unlinkSync(f); } catch (erro) { console.warn('[erro ignorado] scripts/publicar_local.js:main:', (erro && erro.message) || erro); } }
 
       const sucesso = !!(r && r.url);
       if (sucesso) ok++;

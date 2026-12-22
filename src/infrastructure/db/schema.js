@@ -8,6 +8,7 @@
  * Run all migrations on the given database connection.
  * @param {import('better-sqlite3').Database} db
  */
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 function runMigrations(db) {
   // Ensure all columns exist (idempotent — safe to run on any DB version)
   const cols = db.pragma('table_info(ebooks)').map(c => c.name);
@@ -83,7 +84,7 @@ function runMigrations(db) {
     if (!affCols.includes('click_count')) {
       db.exec('ALTER TABLE affiliate_products ADD COLUMN click_count INTEGER DEFAULT 0');
     }
-  } catch (_) {}
+  } catch (_) { erroIgnorado('infrastructure/db/schema.js:runMigrations', _); }
 
   // affiliate_clicks log (granular click tracking per IP/day)
   db.exec(`

@@ -86,7 +86,7 @@ async function respondeDeVerdade(cfg, chave) {
           signal: AbortSignal.timeout(30000),
         });
         if (r.ok) return modelo;
-      } catch { /* proximo modelo */ }
+      } catch (erro) { console.warn('[erro ignorado] scripts/destravar_ia.js:respondeDeVerdade:', (erro && erro.message) || erro); /* proximo modelo */ }
     }
     return false;
   }
@@ -108,7 +108,7 @@ async function respondeDeVerdade(cfg, chave) {
         signal: AbortSignal.timeout(30000),
       });
       if (r.ok) return modelo;
-    } catch { /* proximo modelo */ }
+    } catch (erro) { console.warn('[erro ignorado] scripts/destravar_ia.js:respondeDeVerdade:', (erro && erro.message) || erro); /* proximo modelo */ }
   }
   return false;
 }

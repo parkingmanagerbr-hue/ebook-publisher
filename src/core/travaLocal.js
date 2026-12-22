@@ -20,6 +20,7 @@
  * (container recriado, maquina reiniciada, Ctrl+C): trava eterna para a
  * publicacao para sempre, e isso e pior que o risco que ela evita.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -58,7 +59,7 @@ const DISCO = {
     try { return JSON.parse(fs.readFileSync(arquivo, 'utf8')); } catch (_) { return null; }
   },
   remover(arquivo) {
-    try { fs.unlinkSync(arquivo); } catch (_) { /* outro ja tirou */ }
+    try { fs.unlinkSync(arquivo); } catch (_) { erroIgnorado('core/travaLocal.js:remover', _); /* outro ja tirou */ }
   },
   /**
    * O processo ainda existe? Sinal 0 nao mata nada: so pergunta.

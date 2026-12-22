@@ -630,7 +630,7 @@ async function publicarUm(page, db, livro, { seco }) {
     }
     throw new Error('GPLAY_PUBLISH_SEM_CONFIRMACAO: ' + umaLinha(await gp(page, 'erros').then(e => e.join(' | ')), 200));
   } finally {
-    try { fs.rmSync(arquivos.dir, { recursive: true, force: true }); } catch (_) { /* protocolo: pasta temporaria */ }
+    try { fs.rmSync(arquivos.dir, { recursive: true, force: true }); } catch (_) { console.warn('[erro ignorado] scripts/publicar_gplay.js:publicarUm:', (_ && _.message) || _); /* protocolo: pasta temporaria */ }
   }
 }
 

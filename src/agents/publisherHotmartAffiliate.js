@@ -14,6 +14,7 @@
  *   3. If already configured → skip
  */
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs      = require('fs');
 const https   = require('https');
 const puppeteer = require('puppeteer');
@@ -94,7 +95,7 @@ async function refreshJWT(browser, session) {
       if (x.expires === -1) delete x.expires;
       if (!x.url) x.url = x.domain && x.domain.startsWith('.') ? 'https://' + x.domain.slice(1) : 'https://' + (x.domain || 'hotmart.com');
       await lp.setCookie(x);
-    } catch (_) {}
+    } catch (_) { erroIgnorado('agents/publisherHotmartAffiliate.js:refreshJWT', _); }
   }
 
   try {
@@ -152,7 +153,7 @@ async function setupPage(page, session, jwt) {
       if (x.expires === -1) delete x.expires;
       if (!x.url) x.url = x.domain && x.domain.startsWith('.') ? 'https://' + x.domain.slice(1) : 'https://' + (x.domain || 'hotmart.com');
       await page.setCookie(x);
-    } catch (_) {}
+    } catch (_) { erroIgnorado('agents/publisherHotmartAffiliate.js:setupPage', _); }
   }
 }
 
@@ -236,7 +237,7 @@ let _casInterceptCount = 0;  // loop-breaker: stop CAS intercept after N hits
 async function enableMasterCDPIntercept(page, extToken, label) {
   // Disable any previous intercept
   if (_masterCdp) {
-    try { await _masterCdp.send('Fetch.disable'); } catch (_) {}
+    try { await _masterCdp.send('Fetch.disable'); } catch (_) { erroIgnorado('agents/publisherHotmartAffiliate.js:enableMasterCDPIntercept', _); }
     _masterCdp = null;
   }
   _casInterceptCount = 0;  // reset loop counter for each browser session
@@ -354,7 +355,7 @@ window.location.replace('${safeDest}');
           await _masterCdp.send('Fetch.continueRequest', { requestId: evt.requestId }).catch(() => {});
         }
       } catch (e) {
-        try { await _masterCdp.send('Fetch.continueRequest', { requestId: evt.requestId }); } catch (_) {}
+        try { await _masterCdp.send('Fetch.continueRequest', { requestId: evt.requestId }); } catch (_) { erroIgnorado('agents/publisherHotmartAffiliate.js:enableMasterCDPIntercept', _); }
       }
     });
 
@@ -988,7 +989,7 @@ async function launchHotmartBrowser() {
   // Warm up session — with intercepts in place, CAS redirects are blocked
   log.info('Warming up Hotmart session...');
   await page.goto('https://app.hotmart.com/', { waitUntil: 'domcontentloaded', timeout: 35000 }).catch(() => {});
-  try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 10000 }); } catch (_) {}
+  try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 10000 }); } catch (_) { erroIgnorado('agents/publisherHotmartAffiliate.js:launchHotmartBrowser', _); }
   await sleep(4000);
 
   const landedUrl = page.url();

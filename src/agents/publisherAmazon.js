@@ -7,6 +7,7 @@
  *  - Screenshots at each step for debugging
  *  - Session refresh after successful signin
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 let puppeteer; try { puppeteer = require('puppeteer'); } catch (_) { puppeteer = require('puppeteer-core'); }
 const path = require('path');
 const fs = require('fs');
@@ -149,7 +150,7 @@ async function waitForOtp(page, maxMs = 900_000) {
   try {
     fs.mkdirSync(path.dirname(OTP_FILE), { recursive: true });
     fs.writeFileSync(OTP_FILE, 'WAITING');
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/publisherAmazon.js:waitForOtp', erro); }
   log.info(`⏳ Amazon pedindo código OTP — aguardando até ${maxMs/60000} min`);
   log.info(`   Envie o código via: curl -X POST http://localhost:3100/api/amazon-otp -H "Content-Type: application/json" -d '{"code":"XXXXXX"}'`);
   log.info(`   Ou escreva no arquivo: echo XXXXXX > /app/data/amazon_otp.txt`);
@@ -179,7 +180,7 @@ async function waitForOtp(page, maxMs = 900_000) {
               const cb = document.querySelector('input[name="rememberDevice"], input[id*="remember" i], input[type="checkbox"]');
               if (cb && !cb.checked) cb.click();
             });
-          } catch {}
+          } catch (erro) { erroIgnorado('agents/publisherAmazon.js:waitForOtp', erro); }
           // Submit
           await page.evaluate(() => {
             const btn = document.querySelector('input[type="submit"], button[type="submit"], .a-button-primary input');
@@ -194,7 +195,7 @@ async function waitForOtp(page, maxMs = 900_000) {
         }
         return txt;
       }
-    } catch {}
+    } catch (erro) { erroIgnorado('agents/publisherAmazon.js:waitForOtp', erro); }
   }
   log.warn('Timeout aguardando OTP (5 min)');
   return null;
@@ -233,7 +234,7 @@ async function screenshot(page, label) {
       new Promise((_, reject) => setTimeout(() => reject(new Error('screenshot timeout')), 12000)),
     ]);
     log.info('Screenshot: ' + f);
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/publisherAmazon.js:screenshot', erro); }
 }
 
 // ── Signin helper ─────────────────────────────────────────────────────────────
@@ -288,7 +289,7 @@ async function doSignin(page) {
       await page.mouse.click(pageInfo.switchPos.x, pageInfo.switchPos.y);
       // Wait for page to fully load after account switch (loading spinner needs time)
       await sleep(2000);
-      try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 12000 }); } catch(e) {}
+      try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 12000 }); } catch(e) { erroIgnorado('agents/publisherAmazon.js:doSignin', e); }
       await sleep(3000);
       await screenshot(page, 'signin_after_switch');
       // After "Trocar contas" we may land on an ACCOUNT SELECTION page showing current accounts.
@@ -326,7 +327,7 @@ async function doSignin(page) {
       if (adicionarPos && !adicionarPos.notFound) {
         await page.mouse.click(adicionarPos.x, adicionarPos.y);
         await sleep(2000);
-        try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 10000 }); } catch(e) {}
+        try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 10000 }); } catch(e) { erroIgnorado('agents/publisherAmazon.js:doSignin', e); }
         await sleep(2000);
         await screenshot(page, 'signin_after_add_account');
       }
@@ -492,7 +493,7 @@ async function clickKdpButton(page, texts, timeout = 20000) {
           return true;
         }
       }
-    } catch(e) { /* fall through */ }
+    } catch(e) { erroIgnorado('agents/publisherAmazon.js:clickKdpButton', e); /* fall through */ }
 
     // ── Strategy B: Puppeteer native click on button/input/anchor by text ──
     try {
@@ -509,7 +510,7 @@ async function clickKdpButton(page, texts, timeout = 20000) {
           return true;
         }
       }
-    } catch(e) { /* fall through */ }
+    } catch(e) { erroIgnorado('agents/publisherAmazon.js:clickKdpButton', e); /* fall through */ }
 
     // ── Strategy C: JS click fallback (isTrusted=false — last resort) ──
     const result = await page.evaluate((arr) => {
@@ -571,7 +572,7 @@ async function fillField(page, selectors, value) {
         await el.type(String(value), { delay: 20 });
         return true;
       }
-    } catch {}
+    } catch (erro) { erroIgnorado('agents/publisherAmazon.js:fillField', erro); }
   }
   return false;
 }
@@ -596,14 +597,14 @@ async function fillDescription(page, text) {
       return 'ckeditor-api:' + keys[0];
     }, desc).catch(() => false);
     if (set) { log.info('Description via ' + set); return true; }
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/publisherAmazon.js:fillDescription', erro); }
 
   // Attempt 2: CKEditor iframe body via execCommand (instantaneous, no slow typing)
   try {
     const frames = page.frames();
     for (const frame of frames) {
       let alive = false;
-      try { await frame.evaluate(() => true); alive = true; } catch {}
+      try { await frame.evaluate(() => true); alive = true; } catch (erro) { erroIgnorado('agents/publisherAmazon.js:fillDescription', erro); }
       if (!alive) continue;
       try {
         const body = await frame.$('body[contenteditable="true"]');
@@ -618,9 +619,9 @@ async function fillDescription(page, text) {
           log.info('Description via CKEditor iframe (execCommand)');
           return true;
         }
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/publisherAmazon.js:fillDescription', erro); }
     }
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/publisherAmazon.js:fillDescription', erro); }
 
   // Attempt 3: contenteditable div on main page
   try {
@@ -636,7 +637,7 @@ async function fillDescription(page, text) {
       log.info('Description via contenteditable (execCommand)');
       return true;
     }
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/publisherAmazon.js:fillDescription', erro); }
 
   // Attempt 4: textarea (React-compatible native value setter)
   const filled = await fillField(page, [
@@ -719,7 +720,7 @@ async function publishToAmazon(ebook) {
           if (!c.domain) c.domain = '.amazon.com';
           if (c.domain === '.amazon.com.br') c.domain = '.amazon.com';
           await page.setCookie(c);
-        } catch {}
+        } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); }
       }
 
       // ── Verify session ────────────────────────────────────────────────────────
@@ -778,7 +779,7 @@ async function publishToAmazon(ebook) {
       if (clicked) {
         log.info('Bookshelf create btn clicked: ' + clicked);
         await sleep(4000);
-        try { await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 15000 }); } catch {}
+        try { await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 15000 }); } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); }
         await sleep(2000);
       } else {
         log.warn('Create button not found on bookshelf — dumping page buttons for debug');
@@ -888,7 +889,7 @@ async function publishToAmazon(ebook) {
       });
       log.info('Tipo-seleção clicado: ' + typeClicked);
       await sleep(3000);
-      try { await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 }); } catch {}
+      try { await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 }); } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); }
       await sleep(3000);
       currentUrl = page.url();
       log.info('Após tipo-seleção URL: ' + currentUrl.slice(0, 80));
@@ -952,7 +953,7 @@ async function publishToAmazon(ebook) {
             if (firstBtn) { firstBtn.click(); return true; }
           }).catch(() => {});
           await sleep(3000);
-          try { await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 }); } catch {}
+          try { await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 }); } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); }
           await sleep(2000);
           currentUrl = page.url();
           log.info('Após re-type-selection URL: ' + currentUrl.slice(0, 80));
@@ -1315,7 +1316,7 @@ async function publishToAmazon(ebook) {
             return 'modal-open-no-close';
           });
           if (modalStillOpen) { log.info('Category modal closed after confirm: ' + modalStillOpen); await sleep(1000); }
-        } catch(e) { /* ignore */ }
+        } catch(e) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', e); /* ignore */ }
         await page.keyboard.press('Escape').catch(() => {});
       } else {
         log.warn('Category button not found — form may reject without category');
@@ -1334,7 +1335,7 @@ async function publishToAmazon(ebook) {
     ]);
     if (step1ok) {
       // If KDP does a full server-side POST reload, waitForNavigation will catch it
-      try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }); } catch {}
+      try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 30000 }); } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); }
     }
     // Extended wait for SPA re-render (execution context may be briefly destroyed during React updates)
     await sleep(4000);
@@ -1374,7 +1375,7 @@ async function publishToAmazon(ebook) {
         await sleep(600);
         await screenshot(page, 'step1_after_save');
       }
-    } catch(e) { /* ignore */ }
+    } catch(e) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', e); /* ignore */ }
 
     // ── Close any unexpected modal that opened during Step 1 (e.g., "Adicionar à série") ──
     try {
@@ -1840,7 +1841,7 @@ async function publishToAmazon(ebook) {
             const th = await page.evaluateHandle((re) => [...document.querySelectorAll('input[type=text],textarea')].find(i => new RegExp(re.source, re.flags).test(i.placeholder || '') && i.offsetParent) || null, { source: dica.source, flags: dica.flags });
             const tel = th.asElement();
             if (tel) { await tel.click(); await tel.type(ferramenta, { delay: 30 }); await page.keyboard.press('Tab'); }
-          } catch {}
+          } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); }
         }
         aiResult = 'ai-sim: ' + selResult;
       } else {
@@ -2226,12 +2227,12 @@ async function publishToAmazon(ebook) {
     // só depois gravar os outros 12, senão a conversão apaga nossos valores
     // (observado: UK virava 3,00 e CA/MX/AU ficavam vazios → "Use um formato de preço de 0,00").
     let filledCount = 0;
-    try { if (await digitar('US', PRICES.US)) filledCount++; } catch {}
+    try { if (await digitar('US', PRICES.US)) filledCount++; } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); }
     await sleep(5000);
 
     for (const [mk, val] of Object.entries(PRICES)) {
       if (mk === 'US') continue;
-      try { if (await digitar(mk, val)) filledCount++; } catch {}
+      try { if (await digitar(mk, val)) filledCount++; } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); }
     }
     await sleep(2500);
 
@@ -2244,7 +2245,7 @@ async function publishToAmazon(ebook) {
           .filter(Boolean));
       if (!vazios.length) break;
       log.warn('Preços vazios após conversão: ' + vazios.join(',') + ' — repreenchendo');
-      for (const mk of vazios) { if (PRICES[mk]) { try { await digitar(mk, PRICES[mk]); } catch {} } }
+      for (const mk of vazios) { if (PRICES[mk]) { try { await digitar(mk, PRICES[mk]); } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); } } }
       await sleep(2000);
     }
 
@@ -2346,7 +2347,7 @@ async function publishToAmazon(ebook) {
     try {
       fs.mkdirSync(LOGS_DIR, { recursive: true });
       await page.screenshot({ path: path.join(LOGS_DIR, 'amazon_error.png') }).catch(() => {});
-    } catch {}
+    } catch (erro) { erroIgnorado('agents/publisherAmazon.js:publishToAmazon', erro); }
     if (USE_REMOTE) { await browser.disconnect().catch(() => {}); }
     else { await browser.close().catch(() => {}); }
     return { success: false, error: err.message, platform: 'amazon' };

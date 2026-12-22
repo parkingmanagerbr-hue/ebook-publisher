@@ -8,6 +8,7 @@
  *   2. Pipeline normal (writerAgent LLM + pdfAgent)
  *      Ilimitado via Gemini/Cerebras/SambaNova.
  */
+const { erroIgnorado } = require('./utils/erroIgnorado');
 require('dotenv').config();
 const { v4: uuidv4 } = require('uuid');
 const cron = require('node-cron');
@@ -27,7 +28,7 @@ const { decidirTitulo, resumoDoTitulo } = require('./core/tituloUnico');
 let webEbookAgents = null;
 try {
   webEbookAgents = require('./agents/webEbookAgents');
-} catch (e) {
+} catch (e) { erroIgnorado('index.js:modulo', e);
   // Não fatal — usa pipeline normal se módulo não estiver disponível
 }
 

@@ -100,7 +100,7 @@ async function capturePlatform(platformKey, config) {
   try {
     // networkidle2 aguarda redirects JS completarem antes de retornar
     await page.goto(config.loginUrl, { waitUntil: 'networkidle2', timeout: 30000 });
-  } catch (e) {
+  } catch (e) { console.warn('[erro ignorado] scripts/capture-sessions-auto.js:capturePlatform:', (e && e.message) || e);
     // timeout de carregamento — continua
   }
   // Pausa extra para redirects JavaScript (auth check pós-SPA load)
@@ -139,7 +139,7 @@ async function capturePlatform(platformKey, config) {
       }
       return d;
     });
-  } catch (e) {}
+  } catch (e) { console.warn('[erro ignorado] scripts/capture-sessions-auto.js:capturePlatform:', (e && e.message) || e); }
 
   // Capturar sessionStorage
   let sessionStorage = {};
@@ -152,7 +152,7 @@ async function capturePlatform(platformKey, config) {
       }
       return d;
     });
-  } catch (e) {}
+  } catch (e) { console.warn('[erro ignorado] scripts/capture-sessions-auto.js:capturePlatform:', (e && e.message) || e); }
 
   const finalUrl = page.url();
   await browser.close();

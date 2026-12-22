@@ -156,7 +156,7 @@ async function enviar(itens, page) {
     } catch (e) {
       console.log('  erro: ' + String(e.message).slice(0, 90));
     }
-    try { fs.unlinkSync(local); } catch {}
+    try { fs.unlinkSync(local); } catch (erro) { console.warn('[erro ignorado] scripts/backfill_capas_local.js:enviar:', (erro && erro.message) || erro); }
 
     // Registrar SEMPRE, inclusive falha: sem isso o item volta em todo passe e
     // a fila gira em falso sobre os mesmos produtos.

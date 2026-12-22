@@ -11,6 +11,7 @@
  *   5. Salva no SQLite (tabela affiliate_products)
  */
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs       = require('fs');
 const path     = require('path');
 const puppeteer = require('puppeteer');
@@ -42,7 +43,7 @@ function getDb() {
   if (_db) return _db;
   const Database = require('better-sqlite3');
   // Ensure directory exists
-  try { fs.mkdirSync(path.dirname(DB_PATH), { recursive: true }); } catch (_) {}
+  try { fs.mkdirSync(path.dirname(DB_PATH), { recursive: true }); } catch (_) { erroIgnorado('agents/affiliateAgent.js:getDb', _); }
   _db = new Database(DB_PATH);
   _db.pragma('journal_mode = WAL');
   _db.exec(`
@@ -68,7 +69,7 @@ function getDb() {
   for (const [col, ddl] of [
     ['commission_value', 'REAL'], ['temperature', 'REAL'], ['status', 'TEXT'], ['image_url', 'TEXT'],
   ]) {
-    try { _db.exec(`ALTER TABLE affiliate_products ADD COLUMN ${col} ${ddl}`); } catch (_) {}
+    try { _db.exec(`ALTER TABLE affiliate_products ADD COLUMN ${col} ${ddl}`); } catch (_) { erroIgnorado('agents/affiliateAgent.js:getDb', _); }
   }
   return _db;
 }
@@ -106,7 +107,7 @@ function resolveChrome() {
     'C:/Program Files/Google/Chrome/Application/chrome.exe',
     'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
   ];
-  for (const c of cands) { try { if (fs.existsSync(c)) return c; } catch (_) {} }
+  for (const c of cands) { try { if (fs.existsSync(c)) return c; } catch (_) { erroIgnorado('agents/affiliateAgent.js:resolveChrome', _); } }
   return undefined; // deixa o puppeteer usar o chromium embutido
 }
 
@@ -174,7 +175,7 @@ async function injectSession(page, session) {
         ? 'https://' + x.domain.slice(1)
         : 'https://' + (x.domain || 'hotmart.com');
       await page.setCookie(x);
-    } catch (_) {}
+    } catch (_) { erroIgnorado('agents/affiliateAgent.js:injectSession', _); }
   }
 }
 
@@ -453,7 +454,7 @@ async function caktoRequestAffiliation(page, productName) {
   if (!card) return { requested: false, affiliateLink: null, approval: false };
   // clica no nome/imagem do card (abre o detalhe do produto)
   const nameEl = await card.$('h3, h4, [class*="title" i], [class*="name" i], strong, img');
-  try { await (nameEl || card).click({ delay: 30 }); } catch (_) { try { await card.click(); } catch (e2) {} }
+  try { await (nameEl || card).click({ delay: 30 }); } catch (_) { try { await card.click(); } catch (e2) { erroIgnorado('agents/affiliateAgent.js:caktoRequestAffiliation', e2); } }
 
   await page.waitForFunction(
     () => /Solicitar Afilia|Afiliar-se|Quero me afiliar/i.test(document.body.innerText) &&
@@ -858,7 +859,7 @@ async function runAffiliateAgent() {
         return;
       }
     }
-  } catch (_) {}
+  } catch (_) { erroIgnorado('agents/affiliateAgent.js:runAffiliateAgent', _); }
 
   const allResults = [];
 
@@ -882,7 +883,7 @@ async function runAffiliateAgent() {
   try {
     fs.mkdirSync(path.dirname(sentinelFile), { recursive: true });
     fs.writeFileSync(sentinelFile, String(Date.now()));
-  } catch (_) {}
+  } catch (_) { erroIgnorado('agents/affiliateAgent.js:runAffiliateAgent', _); }
 
   log.info('[AffiliateAgent] Concluído: ' + allResults.length + ' produtos de afiliado salvos');
   return allResults;

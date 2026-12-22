@@ -4,6 +4,7 @@
  */
 'use strict';
 
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const fs   = require('fs');
 const path = require('path');
 
@@ -85,7 +86,7 @@ class SessionManager {
                 expiresIn = Math.max(expiresIn, (payload.exp * 1000) - Date.now());
               }
             }
-          } catch (_) {}
+          } catch (_) { erroIgnorado('infrastructure/session/SessionManager.js:check', _); }
         }
       }
 

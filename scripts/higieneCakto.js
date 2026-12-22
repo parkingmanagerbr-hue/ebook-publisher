@@ -42,7 +42,7 @@ async function cabecalhos() {
   const nomes = new Set(novos.map(c => c.split('=')[0]));
   cookies = cookies.filter(c => !nomes.has(c.split('=')[0])).concat(novos);
   let token = null;
-  try { token = (await r.json()).csrfToken; } catch { /* sem corpo */ }
+  try { token = (await r.json()).csrfToken; } catch (erro) { console.warn('[erro ignorado] scripts/higieneCakto.js:cabecalhos:', (erro && erro.message) || erro); /* sem corpo */ }
   if (!token) throw new Error('get-csrf-token nao devolveu token (HTTP ' + r.status + ')');
   return { ...base, cookie: cookies.join('; '), 'x-csrftoken': token };
 }

@@ -22,6 +22,7 @@
  *
  * Uso: node src/agents/sincronizarVendas.js
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs = require('fs');
 const path = require('path');
 const { aplicarCanonico } = require('./hotmartCatalogo');
@@ -125,15 +126,15 @@ async function sincronizar() {
   const db = getDb();
   // Venda de copia duplicada conta no produto que ficou (ver hotmartCatalogo).
   let copias = new Map();
-  try { copias = new Map(db.prepare('SELECT copia, canonico FROM hotmart_copias').all().map(r => [String(r.copia), String(r.canonico)])); } catch { /* tabela ainda nao existe */ }
+  try { copias = new Map(db.prepare('SELECT copia, canonico FROM hotmart_copias').all().map(r => [String(r.copia), String(r.canonico)])); } catch (erro) { erroIgnorado('agents/sincronizarVendas.js:sincronizar', erro); /* tabela ainda nao existe */ }
   const vendas = aplicarCanonico(brutas, copias);
   db.prepare(
     'CREATE TABLE IF NOT EXISTS vendas_hotmart (' +
     'transacao TEXT PRIMARY KEY, produto_id TEXT NOT NULL, produto TEXT, quando INTEGER, ' +
     'preco REAL, comissao REAL, status TEXT, visto_em INTEGER NOT NULL)'
   ).run();
-  try { db.prepare('ALTER TABLE vendas_hotmart ADD COLUMN suspeita INTEGER NOT NULL DEFAULT 0').run(); } catch { /* ja existe */ }
-  try { db.prepare('ALTER TABLE vendas_hotmart ADD COLUMN produto_original TEXT').run(); } catch { /* ja existe */ }
+  try { db.prepare('ALTER TABLE vendas_hotmart ADD COLUMN suspeita INTEGER NOT NULL DEFAULT 0').run(); } catch (erro) { erroIgnorado('agents/sincronizarVendas.js:sincronizar', erro); /* ja existe */ }
+  try { db.prepare('ALTER TABLE vendas_hotmart ADD COLUMN produto_original TEXT').run(); } catch (erro) { erroIgnorado('agents/sincronizarVendas.js:sincronizar', erro); /* ja existe */ }
 
   const ins = db.prepare(
     'INSERT INTO vendas_hotmart (transacao, produto_id, produto, quando, preco, comissao, status, visto_em, suspeita, produto_original) ' +

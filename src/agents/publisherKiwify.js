@@ -14,6 +14,7 @@
  * Ele nao preenche cadastro, documento nem dado bancario: a conta so recebe
  * quando o titular completa isso no painel.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const { corpoDeCriacao, corpoDeAtualizacao, categoriaKiwify, mesmoProdutoKiwify, nomeKiwify, chaveDeNome, motivoRecusa, ehLimiteDeTaxa, esperaPorTentativa, motivoSemEntrega, checkoutPublico, produtoCompleto } = require('./kiwifyRegras');
 
 let log;
@@ -80,7 +81,7 @@ async function chamarUmaVez(page, cred, metodo, caminho, corpo) {
     } catch (e) { return { status: 0, texto: String(e).slice(0, 200) }; }
   }, API, cred.bearer, cred.device, metodo, caminho, corpo || null);
   let json = null;
-  try { json = JSON.parse(r.texto); } catch (_) {}
+  try { json = JSON.parse(r.texto); } catch (_) { erroIgnorado('agents/publisherKiwify.js:chamarUmaVez', _); }
   return { status: r.status, json, texto: r.texto };
 }
 

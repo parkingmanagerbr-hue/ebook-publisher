@@ -14,6 +14,7 @@
  *   Ollama VPS:      sem limite (llama3.2:3b via SSH tunnel)
  *   Ollama Local:    sem limite (local)
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 require('dotenv').config();
 const { createLogger } = require('./logger');
 const logger = createLogger('aiClient');
@@ -255,7 +256,7 @@ function saveState(state) {
   try {
     fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
     let disco = {};
-    try { disco = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { /* primeiro save */ }
+    try { disco = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch (erro) { erroIgnorado('core/aiClient.js:saveState', erro); /* primeiro save */ }
     const saida = {
       ...disco,
       ...state,
@@ -939,7 +940,7 @@ async function generate(prompt, systemPrompt = '', options = {}) {
   // Ativado automaticamente quando todos os providers pagos estao esgotados.
   const _ollamaFallbackUrl = 'http://' + VPS_OLLAMA_CONTAINER + ':11434';
   let _ollamaAvail = false;
-  try { await axios.get(_ollamaFallbackUrl + '/api/tags', { timeout: 5000 }); _ollamaAvail = true; } catch {}
+  try { await axios.get(_ollamaFallbackUrl + '/api/tags', { timeout: 5000 }); _ollamaAvail = true; } catch (erro) { erroIgnorado('core/aiClient.js:generate', erro); }
 
   if (_ollamaAvail) {
     logger.info('Ollama VPS disponivel -- ativando fallback (modelo: ' + VPS_OLLAMA_MODEL + ')');
@@ -982,7 +983,7 @@ async function generate(prompt, systemPrompt = '', options = {}) {
   // Ollama local como ultimo recurso
   const _localOllamaUrl = process.env.OLLAMA_URL || 'http://localhost:11434';
   let _localAvail = false;
-  try { await axios.get(_localOllamaUrl + '/api/tags', { timeout: 3000 }); _localAvail = true; } catch {}
+  try { await axios.get(_localOllamaUrl + '/api/tags', { timeout: 3000 }); _localAvail = true; } catch (erro) { erroIgnorado('core/aiClient.js:generate', erro); }
   if (_localAvail) {
     logger.info('Ollama local disponivel -- fallback infinito');
     while (true) {

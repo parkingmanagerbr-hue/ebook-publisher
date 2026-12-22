@@ -19,6 +19,7 @@
  * liga pelo TITULO — sem isso as duas vendas japonesas do dia nao contavam.
  */
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const PRIOR_A = 1;
 const PRIOR_B = 150; // ~0,7% de conversao a priori: perto do observado no pt-BR
 
@@ -43,7 +44,7 @@ function estatisticasPorIdioma(db) {
       'LEFT JOIN ebooks e2 ON e1.id IS NULL AND e2.id = (SELECT id FROM ebooks WHERE title = vh.produto LIMIT 1) ' +
       'GROUP BY 1'
     ).all();
-  } catch { /* tabela ainda nao criada: sem venda, so exploracao */ }
+  } catch (erro) { erroIgnorado('agents/idiomaPorVenda.js:estatisticasPorIdioma', erro); /* tabela ainda nao criada: sem venda, so exploracao */ }
 
   const est = {};
   for (const p of produtos) {

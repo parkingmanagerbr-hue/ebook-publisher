@@ -43,7 +43,7 @@ function pedidor(H) {
       if (r.status === 429) return { status: 429, json: null };
       throw new Error('CAKTO_HTML: HTTP ' + r.status + ' em ' + rota + ' — Cloudflare ou sessao expirada');
     }
-    let json = null; try { json = JSON.parse(t); } catch (_) { /* protocolo: corpo nao JSON vira status sem lista */ }
+    let json = null; try { json = JSON.parse(t); } catch (_) { console.warn('[erro ignorado] scripts/caktoCheckoutDoCatalogo.js:pedidor:', (_ && _.message) || _); /* protocolo: corpo nao JSON vira status sem lista */ }
     return { status: r.status, json };
   };
 }

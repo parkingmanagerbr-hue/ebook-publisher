@@ -12,6 +12,7 @@
  * IMPORTANTE: Nunca incluir texto nos prompts de capa/ilustração —
  * modelos de difusão não renderizam texto. O texto é sobreposto via canvas.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 require('dotenv').config();
 const axios = require('axios');
 const fs = require('fs');
@@ -21,7 +22,7 @@ const { createLogger } = require('../core/logger');
 const logger = createLogger('imageGenAgent');
 
 let magichour = null;
-try { magichour = require('../core/magichour_ai'); } catch { /* opcional */ }
+try { magichour = require('../core/magichour_ai'); } catch (erro) { erroIgnorado('agents/imageGenAgent.js:modulo', erro); /* opcional */ }
 
 // Module-level provider failure cache — skip providers that failed recently
 // Cleared every 60 minutes so transient errors don't permanently block a provider
@@ -462,7 +463,7 @@ async function generateWithMagicHour(prompt, width, height) {
   const tmp = path.join(os.tmpdir(), `mhimg_${Date.now()}_${Math.floor(Math.random() * 1e6)}.png`);
   await magichour.generateImage(prompt, tmp, { orientation });
   const buf = fs.readFileSync(tmp);
-  try { fs.unlinkSync(tmp); } catch {}
+  try { fs.unlinkSync(tmp); } catch (erro) { erroIgnorado('agents/imageGenAgent.js:generateWithMagicHour', erro); }
   if (buf.length < 10_000) throw new Error(`Magic Hour imagem suspeita (${buf.length} bytes)`);
   return buf;
 }

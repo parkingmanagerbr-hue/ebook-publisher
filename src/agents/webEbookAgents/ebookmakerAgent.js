@@ -1,4 +1,5 @@
 'use strict';
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const { createLogger } = require('../../core/logger');
 const logger = createLogger('ebookmakerAgent');
 /**
@@ -24,7 +25,7 @@ fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 fs.mkdirSync(LOGS_DIR, { recursive: true });
 
 async function screenshot(page, name) {
-  try { await page.screenshot({ path: path.join(LOGS_DIR, `ebookmaker_${name}.png`), fullPage: false }); } catch {}
+  try { await page.screenshot({ path: path.join(LOGS_DIR, `ebookmaker_${name}.png`), fullPage: false }); } catch (erro) { erroIgnorado('agents/webEbookAgents/ebookmakerAgent.js:screenshot', erro); }
 }
 
 async function generateWithEbookmaker({ topic, language, email, googleSessionFile, serviceSessionFile }) {
@@ -250,7 +251,7 @@ async function generateWithEbookmaker({ topic, language, email, googleSessionFil
       try {
         await page.pdf({ path: pdfPath, format: 'A4', printBackground: true });
         pdfSaved = fs.existsSync(pdfPath) && fs.statSync(pdfPath).size > 5000;
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/webEbookAgents/ebookmakerAgent.js:generateWithEbookmaker', erro); }
     }
 
     if (!pdfSaved) throw new Error('PDF não gerado pelo ebookmaker.ai');

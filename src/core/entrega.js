@@ -12,6 +12,7 @@
  * comprador volta ao e-mail semanas depois. Para um produto de R$ 5 isso basta;
  * quem compartilhar o link compartilharia o PDF de qualquer jeito.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const crypto = require('crypto');
 const path = require('path');
 
@@ -106,7 +107,7 @@ function criarRota(buscar, fs = require('fs'), env = process.env) {
  * so o comeco do id, nunca o token: o token e a propria credencial de download.
  */
 function criarRotaAudio({ dir, buscarTitulo = () => null, log = null, fs = require('fs'), env = process.env }) {
-  const registrar = (nivel, msg) => { try { if (log) log[nivel](msg); } catch (_) { /* protocolo: log nao derruba o download */ } };
+  const registrar = (nivel, msg) => { try { if (log) log[nivel](msg); } catch (_) { erroIgnorado('core/entrega.js:registrar', _); /* protocolo: log nao derruba o download */ } };
   return (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     res.set('X-Robots-Tag', 'noindex, nofollow');

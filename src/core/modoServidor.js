@@ -10,6 +10,7 @@
  *
  * Liga com PUBLICAR_NO_SERVIDOR=1. Fora disso, nada muda.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const dns = require('dns');
 const net = require('net');
 
@@ -47,7 +48,7 @@ function rodarAqui(js, { timeout = 180000, dir = '/app' } = {}) {
     // teto antigo derrubava a rodada inteira com ENOBUFS.
     return execFileSync(process.execPath, [arq], { cwd: dir, encoding: 'utf8', timeout, maxBuffer: 256 * 1024 * 1024 });
   } finally {
-    try { fs.unlinkSync(arq); } catch (_) { /* protocolo: arquivo temporario */ }
+    try { fs.unlinkSync(arq); } catch (_) { erroIgnorado('core/modoServidor.js:rodarAqui', _); /* protocolo: arquivo temporario */ }
   }
 }
 

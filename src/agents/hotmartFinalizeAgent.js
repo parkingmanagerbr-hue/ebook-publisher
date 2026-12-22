@@ -13,6 +13,7 @@
  * Quando expirar (401), renove HOTMART_ACCESS_TOKEN em
  * /opt/platform/secrets/ebook-publisher.runtime.env.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
@@ -62,7 +63,7 @@ function jwtUtilizavel(t) {
 
 function token() {
   const candidatos = [_tokenMemoria, (process.env.HOTMART_ACCESS_TOKEN || '').trim()];
-  try { candidatos.push(require('fs').readFileSync(TOKEN_FILE, 'utf8').trim()); } catch {}
+  try { candidatos.push(require('fs').readFileSync(TOKEN_FILE, 'utf8').trim()); } catch (erro) { erroIgnorado('agents/hotmartFinalizeAgent.js:token', erro); }
   // Escolhe pelo que PRESTA, nao pela ordem da fonte.
   for (const c of candidatos) if (jwtUtilizavel(c)) return c;
   return '';

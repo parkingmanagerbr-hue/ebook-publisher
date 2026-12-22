@@ -20,6 +20,7 @@
  *   node src/agents/publishBacklog.js --plataforma=hotmart --limite=10 --paralelo=3
  *   node src/agents/publishBacklog.js --plataforma=cakto --limite=5
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const path = require('path');
 
 let log;
@@ -68,7 +69,7 @@ function reservar(db, ebookId, plataforma) {
 
 function liberar(db, ebookId, plataforma) {
   try { db.prepare('DELETE FROM publish_claims WHERE chave = ?').run(plataforma + ':' + ebookId); }
-  catch { /* reserva expira sozinha */ }
+  catch (erro) { erroIgnorado('agents/publishBacklog.js:liberar', erro); /* reserva expira sozinha */ }
 }
 
 /**
@@ -101,7 +102,7 @@ function registrarFalha(db, ebookId, plataforma, motivo) {
       'INSERT INTO publish_failures (chave, falhas, ultimo_motivo, quando) VALUES (?, 1, ?, ?) ' +
       'ON CONFLICT(chave) DO UPDATE SET falhas = falhas + 1, ultimo_motivo = excluded.ultimo_motivo, quando = excluded.quando'
     ).run(plataforma + ':' + ebookId, String(motivo || '').slice(0, 120), Date.now());
-  } catch { /* contador e otimizacao, nunca pode derrubar o lote */ }
+  } catch (erro) { erroIgnorado('agents/publishBacklog.js:registrarFalha', erro); /* contador e otimizacao, nunca pode derrubar o lote */ }
 }
 
 function esgotado(db, ebookId, plataforma) {

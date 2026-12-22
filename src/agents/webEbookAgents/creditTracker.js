@@ -1,3 +1,4 @@
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const { createLogger } = require('../../core/logger');
 const logger = createLogger('creditTracker');
 'use strict';
@@ -96,7 +97,7 @@ function saveState(state) {
       _description: 'Estado dos créditos web ebook agents — gerado automaticamente',
       _updatedAt: new Date().toISOString(),
     }, null, 2));
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/webEbookAgents/creditTracker.js:saveState', erro); }
 }
 
 function sessionFileFor(email, service) {

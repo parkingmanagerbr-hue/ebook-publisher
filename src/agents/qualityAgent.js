@@ -10,6 +10,7 @@
  *
  * Se falhar → regenera até MAX_RETRIES vezes
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs   = require('fs');
 const path = require('path');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
@@ -170,7 +171,7 @@ async function ensureQualityCover(generateFn, title, subtitle, topic) {
 
     logger.warn(`🔄 Capa reprovada, regenerando... (${result.issues.join('; ')})`);
     // Deletar capa ruim
-    try { fs.unlinkSync(coverPath); } catch (_) {}
+    try { fs.unlinkSync(coverPath); } catch (_) { erroIgnorado('agents/qualityAgent.js:ensureQualityCover', _); }
   }
   throw new Error(`Capa falhou no QA após ${MAX_RETRIES} tentativas`);
 }
@@ -193,7 +194,7 @@ async function ensureQualityIllustration(generateFn, chapterTitle, topic) {
     if (result.ok) return imgPath;
 
     logger.warn(`🔄 Ilustração "${chapterTitle}" reprovada, regenerando...`);
-    try { fs.unlinkSync(imgPath); } catch (_) {}
+    try { fs.unlinkSync(imgPath); } catch (_) { erroIgnorado('agents/qualityAgent.js:ensureQualityIllustration', _); }
   }
 
   logger.warn(`⚠️ Ilustração "${chapterTitle}" não passou no QA após ${MAX_RETRIES} tentativas — capítulo sem ilustração`);

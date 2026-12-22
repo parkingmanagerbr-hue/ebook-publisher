@@ -14,6 +14,7 @@
  */
 'use strict';
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs   = require('fs');
 const path = require('path');
 const axios = require('axios');
@@ -23,7 +24,7 @@ const logger = createLogger('audiobookAgent');
 
 // ─── Edge TTS fallback ────────────────────────────────────────────────────────
 let edgeTts = null;
-try { edgeTts = require('./edgeTtsAgent'); } catch { /* opcional */ }
+try { edgeTts = require('./edgeTtsAgent'); } catch (erro) { erroIgnorado('agents/audiobookAgent.js:modulo', erro); /* opcional */ }
 
 const AUDIOBOOKS_DIR = path.join(__dirname, '../../data/audiobooks');
 

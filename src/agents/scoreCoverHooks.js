@@ -16,6 +16,7 @@
  * técnica com um dado falso. Só entram e-books com idade mínima, tempo real de
  * mercado. É o mesmo motivo pelo qual não se avalia campanha no primeiro dia.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs = require('fs');
 const path = require('path');
 
@@ -73,7 +74,7 @@ function pontuarCapas(opts) {
     if (quando > corte) { imaturos++; continue; }   // capa nova demais para julgar
 
     let eb = null;
-    try { eb = buscar.get(r.topico); } catch { /* topico pode nao bater exato */ }
+    try { eb = buscar.get(r.topico); } catch (erro) { erroIgnorado('agents/scoreCoverHooks.js:pontuarCapas', erro); /* topico pode nao bater exato */ }
 
     if (!eb) {
       // Casamento tolerante: o registro guarda o topico truncado em 80 chars.
@@ -85,7 +86,7 @@ function pontuarCapas(opts) {
           'SELECT id, topic, sales_count, revenue FROM ebooks ORDER BY id DESC LIMIT 800'
         ).all();
         eb = cand.find(c => normalizar(c.topic).startsWith(alvo.slice(0, 40))) || null;
-      } catch { /* sem match */ }
+      } catch (erro) { erroIgnorado('agents/scoreCoverHooks.js:pontuarCapas', erro); /* sem match */ }
     }
 
     if (!eb) { semMatch++; continue; }

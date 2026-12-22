@@ -11,6 +11,7 @@
  * 5. Object.prototype.replace polyfill required or Hotmart SPA crashes
  * 6. page.createCDPSession() not page.target().createCDPSession() (Puppeteer v23)
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const puppeteer = require('puppeteer');
 const https = require('https');
 const fs = require('fs');
@@ -64,9 +65,9 @@ async function refreshJWT(browser, session) {
   log.info('CAS ST: ' + st.status);
   const lp = await browser.newPage();
   for (const c of session.cookies) {
-    try { const x={...c}; delete x.sameSite; delete x.sameParty; if(x.expires===-1)delete x.expires; if(!x.url)x.url=x.domain&&x.domain.startsWith('.')?'https://'+x.domain.slice(1):'https://'+(x.domain||'hotmart.com'); await lp.setCookie(x); } catch(e) {}
+    try { const x={...c}; delete x.sameSite; delete x.sameParty; if(x.expires===-1)delete x.expires; if(!x.url)x.url=x.domain&&x.domain.startsWith('.')?'https://'+x.domain.slice(1):'https://'+(x.domain||'hotmart.com'); await lp.setCookie(x); } catch(e) { erroIgnorado('agents/publisherHotmart.js:refreshJWT', e); }
   }
-  try { await lp.goto(oauth2Service+'&ticket='+st.body,{waitUntil:'networkidle2',timeout:30000}); } catch(e) {}
+  try { await lp.goto(oauth2Service+'&ticket='+st.body,{waitUntil:'networkidle2',timeout:30000}); } catch(e) { erroIgnorado('agents/publisherHotmart.js:refreshJWT', e); }
   await sleep(6000);
   const tok = await lp.evaluate(()=>localStorage.getItem('token')).catch(()=>null);
   await lp.close();
@@ -92,7 +93,7 @@ async function setupPage(page, session, jwt) {
   const ls = {...(session.localStorage||{})}; if(jwt) ls.token=jwt;
   await page.evaluateOnNewDocument((ls)=>{Object.entries(ls).forEach(([k,v])=>{try{localStorage.setItem(k,v);}catch{}});}, ls);
   for (const c of session.cookies) {
-    try { const x={...c}; delete x.sameSite; delete x.sameParty; if(x.expires===-1)delete x.expires; if(!x.url)x.url=x.domain&&x.domain.startsWith('.')?'https://'+x.domain.slice(1):'https://'+(x.domain||'hotmart.com'); await page.setCookie(x); } catch(e) {}
+    try { const x={...c}; delete x.sameSite; delete x.sameParty; if(x.expires===-1)delete x.expires; if(!x.url)x.url=x.domain&&x.domain.startsWith('.')?'https://'+x.domain.slice(1):'https://'+(x.domain||'hotmart.com'); await page.setCookie(x); } catch(e) { erroIgnorado('agents/publisherHotmart.js:setupPage', e); }
   }
 }
 
@@ -380,9 +381,9 @@ async function createProduct(page, session, ebook) {
               if (id) log.info('CDP api='+u.slice(0,70)+' id='+id);
               if (id && !capturedNumericId) { capturedNumericId = String(id); }
               if (uc && !capturedUcode) capturedUcode = uc;
-            } catch(_) {}
+            } catch(_) { erroIgnorado('agents/publisherHotmart.js:createProduct', _); }
           }
-        } catch(e) {}
+        } catch(e) { erroIgnorado('agents/publisherHotmart.js:createProduct', e); }
       }
     });
     log.info('CDP interceptor active on /4/info');
@@ -1632,7 +1633,7 @@ async function uploadCoverImage(page, numericId, coverPath) {
           try {
             const rb = await _coverCdp.send('Network.getResponseBody', {requestId: evt.requestId}).catch(()=>null);
             if (rb && rb.body) log.info('🔍 COVER_API_BODY: ' + rb.body.slice(0, 200));
-          } catch(_) {}
+          } catch(_) { erroIgnorado('agents/publisherHotmart.js:uploadCoverImage', _); }
         }
       });
     } catch(e) { log.warn('Cover CDP setup failed: ' + e.message.slice(0,50)); }
@@ -2490,7 +2491,7 @@ async function backfillCapas(itens, aoTerminar) {
       }
       if (sucesso) ok++;
       log.info('backfill ' + (sucesso ? 'OK  ' : 'FALHA ') + item.numericId + ' ' + String(item.titulo || '').slice(0, 40));
-      if (aoTerminar) { try { await aoTerminar(item, sucesso); } catch {} }
+      if (aoTerminar) { try { await aoTerminar(item, sucesso); } catch (erro) { erroIgnorado('agents/publisherHotmart.js:backfillCapas', erro); } }
     }
   } finally {
     await browser.close().catch(() => {});

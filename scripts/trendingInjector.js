@@ -190,7 +190,7 @@ async function injectTopics(topics, source = 'trending') {
     // Ensure topics table has the required columns
     try {
       rawDb.prepare('ALTER TABLE topics ADD COLUMN source TEXT DEFAULT \'static\'').run();
-    } catch {} // column may already exist
+    } catch (erro) { console.warn('[erro ignorado] scripts/trendingInjector.js:injectTopics:', (erro && erro.message) || erro); } // column may already exist
 
     let injected = 0;
     const stmt = rawDb.prepare(`
@@ -203,7 +203,7 @@ async function injectTopics(topics, source = 'trending') {
       try {
         const result = stmt.run(expanded, 9.5, source);
         if (result.changes > 0) injected++;
-      } catch {}
+      } catch (erro) { console.warn('[erro ignorado] scripts/trendingInjector.js:injectTopics:', (erro && erro.message) || erro); }
     }
     log(`[Inject] Injetados ${injected}/${topics.length} tópicos novos (source=${source})`);
     return injected;

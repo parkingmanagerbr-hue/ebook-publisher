@@ -10,6 +10,7 @@
  *   5. Atualiza landing_page_url no DB
  */
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs   = require('fs');
 const path = require('path');
 const https = require('https');
@@ -96,7 +97,7 @@ let _db;
 function getDb() {
   if (_db) return _db;
   const Database = require('better-sqlite3');
-  try { fs.mkdirSync(path.dirname(DB_PATH), { recursive: true }); } catch (_) {}
+  try { fs.mkdirSync(path.dirname(DB_PATH), { recursive: true }); } catch (_) { erroIgnorado('agents/landingPageAgent.js:getDb', _); }
   _db = new Database(DB_PATH);
   _db.pragma('journal_mode = WAL');
   // Ensure affiliate_products table exists (in case landingPageAgent runs standalone)
@@ -117,7 +118,7 @@ function getDb() {
     )
   `);
   // Add landing_page_url column if not exists (migration)
-  try { _db.exec("ALTER TABLE affiliate_products ADD COLUMN landing_page_url TEXT"); } catch (_) {}
+  try { _db.exec("ALTER TABLE affiliate_products ADD COLUMN landing_page_url TEXT"); } catch (_) { erroIgnorado('agents/landingPageAgent.js:getDb', _); }
   return _db;
 }
 
@@ -498,7 +499,7 @@ async function smartDeploy(slug, html, subdomain) {
     try {
       const r = await deployToVercel(slug, html, subdomain);
       // Create CF DNS only when not using path-based routing
-      if (!AFFILIATE_LP_BASE_URL) { try { await createCloudflareSubdomain(subdomain); } catch (_) {} }
+      if (!AFFILIATE_LP_BASE_URL) { try { await createCloudflareSubdomain(subdomain); } catch (_) { erroIgnorado('agents/landingPageAgent.js:smartDeploy', _); } }
       return r;
     } catch (e) {
       log.warn('[Vercel] falhou: ' + e.message.slice(0, 120) + ' — tentando Netlify...');
@@ -516,7 +517,7 @@ async function smartDeploy(slug, html, subdomain) {
   // Final fallback: VPS regardless of load
   log.warn('[Deploy] Sem tokens cloud disponíveis ou todos falharam → forçando deploy local');
   if (IS_VPS) deployToFilesystem(slug, html);
-  if (!AFFILIATE_LP_BASE_URL) { try { await createCloudflareSubdomain(subdomain); } catch (_) {} }
+  if (!AFFILIATE_LP_BASE_URL) { try { await createCloudflareSubdomain(subdomain); } catch (_) { erroIgnorado('agents/landingPageAgent.js:smartDeploy', _); } }
   const fallbackUrl = AFFILIATE_LP_BASE_URL ? AFFILIATE_LP_BASE_URL + '/' + slug + '/' : 'https://' + subdomain;
   return { url: fallbackUrl, provider: 'vps-fallback' };
 }
@@ -752,12 +753,12 @@ function _batchSiteFile() { return path.join(__dirname, '../../data/netlify_batc
 
 async function getOrCreateBatchSite() {
   if (process.env.NETLIFY_BATCH_SITE_ID) return process.env.NETLIFY_BATCH_SITE_ID;
-  try { const j = JSON.parse(fs.readFileSync(_batchSiteFile(), 'utf8')); if (j.siteId) return j.siteId; } catch (_) {}
+  try { const j = JSON.parse(fs.readFileSync(_batchSiteFile(), 'utf8')); if (j.siteId) return j.siteId; } catch (_) { erroIgnorado('agents/landingPageAgent.js:getOrCreateBatchSite', _); }
   // nome único (sufixo aleatório p/ evitar colisão global de nome no Netlify)
   const suffix = Math.abs((Date.now() ^ (Math.random() * 1e9)) | 0).toString(36).slice(0, 6);
   const site = await netlifyRequest('POST', '/api/v1/sites', { name: 'veloxisit-afiliados-' + suffix });
   const id = site.id || site.site_id;
-  try { fs.mkdirSync(path.dirname(_batchSiteFile()), { recursive: true }); fs.writeFileSync(_batchSiteFile(), JSON.stringify({ siteId: id, url: site.ssl_url || site.url })); } catch (_) {}
+  try { fs.mkdirSync(path.dirname(_batchSiteFile()), { recursive: true }); fs.writeFileSync(_batchSiteFile(), JSON.stringify({ siteId: id, url: site.ssl_url || site.url })); } catch (_) { erroIgnorado('agents/landingPageAgent.js:getOrCreateBatchSite', _); }
   return id;
 }
 
@@ -1024,7 +1025,7 @@ async function deployAllOneSite(opts = {}) {
   const siteId = await getOrCreateBatchSite();
   const deploy = await deployFilesToNetlify(siteId, files);
   const siteUrl = deploy.ssl_url || deploy.deploy_ssl_url || deploy.url || ('https://' + (deploy.subdomain || '') + '.netlify.app');
-  for (const it of items) { try { updateLandingPageUrl(it.id, siteUrl.replace(/\/$/, '') + '/' + it.slug + '/'); } catch (_) {} }
+  for (const it of items) { try { updateLandingPageUrl(it.id, siteUrl.replace(/\/$/, '') + '/' + it.slug + '/'); } catch (_) { erroIgnorado('agents/landingPageAgent.js:deployAllOneSite', _); } }
   log.info('[LP-batch] ✅ ' + items.length + ' produtos × ' + langs.length + ' idiomas (' + Object.keys(files).length + ' arquivos) no ar em ' + siteUrl);
   return { siteUrl, count: items.length, langs, files: Object.keys(files).length };
 }

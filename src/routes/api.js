@@ -1,3 +1,4 @@
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const { createLogger } = require('../core/logger');
 const logger = createLogger('api');
 /**
@@ -342,14 +343,14 @@ router.get('/status', (req, res) => {
     // AI state from file (portável: usa data/ local, com fallback Docker)
     let aiState = null;
     for (const p of [path.join(__dirname, '../../data/ai_state.json'), '/app/data/ai_state.json']) {
-      if (fs2.existsSync(p)) { try { aiState = JSON.parse(fs2.readFileSync(p, 'utf8')); break; } catch(_) {} }
+      if (fs2.existsSync(p)) { try { aiState = JSON.parse(fs2.readFileSync(p, 'utf8')); break; } catch(_) { erroIgnorado('routes/api.js:modulo', _); } }
     }
     // Live AI provider status
     let aiProviders = {};
     try {
       const { getStatus } = require('../core/aiClient');
       aiProviders = getStatus();
-    } catch(_) {}
+    } catch(_) { erroIgnorado('routes/api.js:modulo', _); }
 
     // Sessions (portável: data/sessions local, com fallback Docker)
     let sessionsDir = path.join(__dirname, '../../data/sessions');
@@ -400,7 +401,7 @@ function getAffiliateDb() {
   const _inDocker = process.platform !== 'win32' && fs.existsSync('/app/data');
   const dir = _inDocker ? '/app/data/db' : path.join(__dirname, '../../data/db');
   const dbPath = process.env.AFFILIATE_DB_PATH || path.join(dir, 'ebooks.db');
-  try { fs.mkdirSync(path.dirname(dbPath), { recursive: true }); } catch (_) {}
+  try { fs.mkdirSync(path.dirname(dbPath), { recursive: true }); } catch (_) { erroIgnorado('routes/api.js:getAffiliateDb', _); }
   const db = new Database(dbPath);
   db.pragma('journal_mode = WAL');
   db.exec(`
@@ -431,7 +432,7 @@ function getAffiliateDb() {
   `);
   // Migrações idempotentes (colunas que o agente usa + tracking)
   for (const col of ['click_count INTEGER DEFAULT 0', 'commission_value REAL', 'temperature REAL', 'status TEXT']) {
-    try { db.exec('ALTER TABLE affiliate_products ADD COLUMN ' + col); } catch (_) {}
+    try { db.exec('ALTER TABLE affiliate_products ADD COLUMN ' + col); } catch (_) { erroIgnorado('routes/api.js:getAffiliateDb', _); }
   }
   _affDb = db;
   return db;
@@ -505,7 +506,7 @@ router.get('/go/:id', (req, res) => {
         INSERT INTO affiliate_clicks (product_id, platform, referer, user_agent, ip_hash)
         VALUES (?, ?, ?, ?, ?)
       `).run(product.id, product.platform, req.get('referer') || '', (req.get('user-agent') || '').slice(0, 200), ipHash);
-    } catch (_) {}
+    } catch (_) { erroIgnorado('routes/api.js:modulo', _); }
 
     // Redirect para o link de afiliado
     res.redirect(302, product.affiliate_link);

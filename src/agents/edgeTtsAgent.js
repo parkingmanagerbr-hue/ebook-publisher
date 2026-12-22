@@ -11,6 +11,7 @@
  */
 'use strict';
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const { spawn }  = require('child_process');
 const fs         = require('fs');
 const path       = require('path');
@@ -79,7 +80,7 @@ function findEdgeTtsCli() {
         execSync(`"${p}" --version`, { stdio: 'pipe', timeout: 5000 });
         _cliPath = p;
         return p;
-      } catch { /* try next */ }
+      } catch (erro) { erroIgnorado('agents/edgeTtsAgent.js:findEdgeTtsCli', erro); /* try next */ }
     }
     // Tentar via python -m edge_tts (Windows usa 'python' não 'python3')
     for (const py of ['python', 'py', 'python3']) {
@@ -87,7 +88,7 @@ function findEdgeTtsCli() {
         execSync(`${py} -m edge_tts --version`, { stdio: 'pipe', timeout: 5000 });
         _cliPath = `__python_module__:${py}`;
         return _cliPath;
-      } catch { /* try next */ }
+      } catch (erro) { erroIgnorado('agents/edgeTtsAgent.js:findEdgeTtsCli', erro); /* try next */ }
     }
     _cliPath = null;
     return null;
@@ -100,14 +101,14 @@ function findEdgeTtsCli() {
       execSync(`which ${p} 2>/dev/null || ${p} --version 2>/dev/null`, { stdio: 'pipe' });
       _cliPath = p;
       return p;
-    } catch { /* try next */ }
+    } catch (erro) { erroIgnorado('agents/edgeTtsAgent.js:findEdgeTtsCli', erro); /* try next */ }
   }
   // Tentar via python3 -m edge_tts
   try {
     execSync('python3 -m edge_tts --version 2>/dev/null', { stdio: 'pipe' });
     _cliPath = '__python_module__:python3';
     return _cliPath;
-  } catch { /* not available */ }
+  } catch (erro) { erroIgnorado('agents/edgeTtsAgent.js:findEdgeTtsCli', erro); /* not available */ }
   _cliPath = null;
   return null;
 }
@@ -160,7 +161,7 @@ async function synthesizeChunk(text, language = 'en', retries = 3) {
       return buf;
 
     } catch (err) {
-      if (fs.existsSync(tmpFile)) { try { fs.unlinkSync(tmpFile); } catch {} }
+      if (fs.existsSync(tmpFile)) { try { fs.unlinkSync(tmpFile); } catch (erro) { erroIgnorado('agents/edgeTtsAgent.js:synthesizeChunk', erro); } }
       logger.warn(`Edge TTS tentativa ${attempt}/${retries} falhou: ${err.message}`);
       if (attempt === retries) throw err;
       await new Promise(r => setTimeout(r, 2000 * attempt));

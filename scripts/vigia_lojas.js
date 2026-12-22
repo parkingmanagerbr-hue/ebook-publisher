@@ -61,7 +61,7 @@ function falhas24h() {
   try {
     const arqs = fs.readdirSync(LOG_DIR).filter(f => /^combined-.*\.log$/.test(f)).sort();
     if (arqs.length) txt = fs.readFileSync(path.join(LOG_DIR, arqs[arqs.length - 1]), 'utf8');
-  } catch (_) {}
+  } catch (_) { console.warn('[erro ignorado] scripts/vigia_lojas.js:falhas24h:', (_ && _.message) || _); }
   const conta = re => (txt.match(re) || []).length;
   return {
     kiwifySemEntrega: conta(/SEM_ENTREGA na Kiwify/gi),

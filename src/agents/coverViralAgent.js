@@ -4,6 +4,7 @@
  * Rosto full-bleed + color grade + scrim + tipografia Anton + badge. 1600x2560 (KDP).
  * É o Provider 0 do coverAgent. Fallback seguro (retorna null se falhar → cai nos outros providers).
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs = require('fs');
 const path = require('path');
 let puppeteer; try { puppeteer = require('puppeteer'); } catch (_) { try { puppeteer = require('puppeteer-core'); } catch (__) { puppeteer = null; } }
@@ -354,7 +355,7 @@ async function generateViralCover(title, subtitle, topic, category, coversDir, i
   } catch (e) {
     log.warn(`capa viral falhou: ${e.message.slice(0, 80)} — fallback`);
     return null;
-  } finally { try { fs.unlinkSync(tmp); } catch (_) {} }
+  } finally { try { fs.unlinkSync(tmp); } catch (_) { erroIgnorado('agents/coverViralAgent.js:generateViralCover', _); } }
 }
 function badgeKicker(topic, idioma) {
   return rotulos(idioma).kicker;

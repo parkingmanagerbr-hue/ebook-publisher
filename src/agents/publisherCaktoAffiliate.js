@@ -9,6 +9,7 @@
  * - Product update uses PUT /api/product/{uuid}/ (not PATCH) with the full product object.
  */
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs    = require('fs');
 const https = require('https');
 const { createLogger } = require('../core/logger');
@@ -99,7 +100,7 @@ async function configureProductAffiliate(cookieStr, productUuid, opts = {}) {
 
   if (putR.status >= 200 && putR.status < 300) {
     let updated;
-    try { updated = JSON.parse(putR.body); } catch {}
+    try { updated = JSON.parse(putR.body); } catch (erro) { erroIgnorado('agents/publisherCaktoAffiliate.js:configureProductAffiliate', erro); }
     log.info(`Product ${productUuid}: OK affiliate=${updated?.affiliate} commission=${updated?.affiliateCommission}`);
     return { ok: true, status: putR.status, affiliate: updated?.affiliate, affiliateCommission: updated?.affiliateCommission };
   }

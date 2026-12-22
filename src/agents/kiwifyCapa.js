@@ -11,6 +11,7 @@
  * de entrega. Por isso quem salva e o proprio painel; daqui sai o arquivo, a
  * categoria e a conferencia pela API.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const { categoriaKiwify, CATEGORIAS } = require('./kiwifyRegras');
 
 const PAINEL = 'https://dashboard.kiwify.com';
@@ -117,7 +118,7 @@ async function aplicarNoPainel(page, item, { log = console, esperaMs = 1000 } = 
   const resposta = await aprovou;
   if (!pedido || !resposta) throw new Error('KIWIFY_CAPA: o envio da imagem nao chegou a moderacao em 2 min');
   let imagem = null;
-  try { imagem = JSON.parse(pedido.postData() || '{}').fileURL || null; } catch (_) { /* protocolo: corpo sem JSON, a conferencia pela API decide */ }
+  try { imagem = JSON.parse(pedido.postData() || '{}').fileURL || null; } catch (_) { erroIgnorado('agents/kiwifyCapa.js:aplicarNoPainel', _); /* protocolo: corpo sem JSON, a conferencia pela API decide */ }
   const corpoModeracao = await resposta.text().catch(() => '');
   if (!resposta.ok() || !/"success"\s*:\s*true/.test(corpoModeracao)) throw new Error('KIWIFY_CAPA: moderacao recusou a imagem (' + resposta.status() + ')');
 
@@ -189,7 +190,7 @@ async function aplicarNoPainel(page, item, { log = console, esperaMs = 1000 } = 
     const r = await salvou;
     if (r && r.ok()) {
       let enviado = {};
-      try { enviado = JSON.parse(r.request().postData() || '{}'); } catch (_) { /* protocolo: corpo sem JSON, a conferencia pela API decide */ }
+      try { enviado = JSON.parse(r.request().postData() || '{}'); } catch (_) { erroIgnorado('agents/kiwifyCapa.js:aplicarNoPainel', _); /* protocolo: corpo sem JSON, a conferencia pela API decide */ }
       return { imagem, categoria, moeda: enviado.currency || null, preco: enviado.price == null ? null : Number(enviado.price) };
     }
     if (r && r.status() === 429) throw new Error('KIWIFY_LIMITE: 429 ao salvar');

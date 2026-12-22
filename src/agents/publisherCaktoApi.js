@@ -20,6 +20,7 @@
  * Ritmo: uma chamada a cada 3 s. Rajada aciona o desafio do Cloudflare e
  * derruba a sessao salva (medido na auditoria de 15/09/2026).
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs = require('fs');
 const { corpoDeCriacao, corpoDeAjuste, corpoDaOferta, precoConfere, shortcodeDaOferta, idDoCheckout, linkDeCheckout, mesmoProdutoCakto, motivoDefinitivo, nomeDeProduto } = require('./caktoApiRegras');
 const { ehErroDaLoja } = require('./higieneCakto');
@@ -47,7 +48,7 @@ async function cabecalhos() {
   const nomes = new Set(novos.map(c => c.split('=')[0]));
   cookies = cookies.filter(c => !nomes.has(c.split('=')[0])).concat(novos);
   let token = null;
-  try { token = (await r.json()).csrfToken; } catch { /* sem corpo */ }
+  try { token = (await r.json()).csrfToken; } catch (erro) { erroIgnorado('agents/publisherCaktoApi.js:cabecalhos', erro); /* sem corpo */ }
   if (!token) throw new Error('get-csrf-token nao devolveu token (HTTP ' + r.status + ')');
   return { ...base, cookie: cookies.join('; '), 'x-csrftoken': token };
 }

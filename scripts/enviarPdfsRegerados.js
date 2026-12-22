@@ -29,11 +29,11 @@ function extrairJson(saida) {
   for (const linha of texto.split(/\r?\n/).reverse()) {
     const l = linha.trim();
     if (!/^[[{]/.test(l)) continue;
-    try { return JSON.parse(l); } catch { /* linha de log com colchete */ }
+    try { return JSON.parse(l); } catch (erro) { console.warn('[erro ignorado] scripts/enviarPdfsRegerados.js:extrairJson:', (erro && erro.message) || erro); /* linha de log com colchete */ }
   }
   // JSON no meio de uma linha de texto ("ruido {...} fim")
   const m = texto.match(/\{[^{}]*\}/);
-  if (m) { try { return JSON.parse(m[0]); } catch { /* segue */ } }
+  if (m) { try { return JSON.parse(m[0]); } catch (erro) { console.warn('[erro ignorado] scripts/enviarPdfsRegerados.js:extrairJson:', (erro && erro.message) || erro); /* segue */ } }
   throw new Error('VPS nao devolveu JSON: ' + texto.slice(-200));
 }
 

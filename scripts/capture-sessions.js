@@ -94,13 +94,13 @@ async function captureSession(platform, browser) {
           try {
             const payload = JSON.parse(Buffer.from(tok.split('.')[1], 'base64url').toString());
             console.log(`   JWT exp: ${new Date(payload.exp * 1000).toLocaleString('pt-BR')}`);
-          } catch (_) {}
+          } catch (_) { console.warn('[erro ignorado] scripts/capture-sessions.js:captureSession:', (_ && _.message) || _); }
         }
       }
 
       await page.close();
       return true;
-    } catch (_) {
+    } catch (_) { console.warn('[erro ignorado] scripts/capture-sessions.js:captureSession:', (_ && _.message) || _);
       // page navigating, retry
     }
   }

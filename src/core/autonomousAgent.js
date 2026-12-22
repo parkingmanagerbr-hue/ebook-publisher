@@ -17,6 +17,7 @@
  *   EBOOK_LANGUAGES            — idiomas separados por vírgula (default: pt-BR)
  *                                 ex: pt-BR,en,es,fr,de,it,pl,nl,ja,zh
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const path = require('path');
 const { createLogger } = require('./logger');
 const logger = createLogger('autonomousAgent');
@@ -108,7 +109,7 @@ function limparArtefatos() {
 
       const excedente = escolherExcedente(arquivos, manter, pasta === 'audiobooks' ? new Set() : protegidos);
       for (const a of excedente) {
-        try { fs.unlinkSync(a.full); totalRemovido++; } catch (_) {}
+        try { fs.unlinkSync(a.full); totalRemovido++; } catch (_) { erroIgnorado('core/autonomousAgent.js:limparArtefatos', _); }
       }
       if (excedente.length) {
         logger.info(`[retencao] ${pasta}: removidos ${excedente.length}, mantidos ${manter}`);
@@ -202,7 +203,7 @@ async function publishReadyEbooks() {
     updateEbookStatus(ebook.id, 'in_progress', {});
     // Hot-reload publishers per ebook so injected files take effect immediately
     ['../agents/publisherHotmart','../agents/publisherCakto','../agents/publisherAmazon'].forEach(m => {
-      try { delete require.cache[require.resolve(m)]; } catch {}
+      try { delete require.cache[require.resolve(m)]; } catch (erro) { erroIgnorado('core/autonomousAgent.js:publishReadyEbooks', erro); }
     });
     const { publishToHotmart } = require('../agents/publisherHotmart');
     const { publishToCakto } = require('../agents/publisherCakto');
@@ -266,7 +267,7 @@ async function publishReadyEbooks() {
         // de scripts/publicar_cakto_api.js (entrega e preço são dinheiro).
         const { publicarNaCakto } = require('../agents/publisherCaktoApi');
         let urlEntrega = null;
-        try { urlEntrega = require('./entrega').urlEntrega; } catch (_) { /* sem segredo: nasce pausado */ }
+        try { urlEntrega = require('./entrega').urlEntrega; } catch (_) { erroIgnorado('core/autonomousAgent.js:publishReadyEbooks', _); /* sem segredo: nasce pausado */ }
         const { precoDaLoja } = require('./precoProprio');
         let entrega = '';
         try { entrega = urlEntrega ? urlEntrega(ebook.id) : ''; } catch (_) { entrega = ''; }
@@ -354,7 +355,7 @@ async function runOneCycle(topicOverride = null) {
   // Hot-reload generation agents so patched files take effect immediately
   ['../index','../agents/pdfAgent','../agents/coverAgent','../agents/imageGenAgent',
    '../agents/writerAgent','../agents/geminiImageAgent'].forEach(m => {
-    try { delete require.cache[require.resolve(m)]; } catch {}
+    try { delete require.cache[require.resolve(m)]; } catch (erro) { erroIgnorado('core/autonomousAgent.js:runOneCycle', erro); }
   });
   const { runPipeline } = require('../index');
   const db = require('./database');
@@ -416,7 +417,7 @@ async function runOneCycle(topicOverride = null) {
   const { ensureSession } = require('../agents/sessionAgent');
   // Hot-reload publishers (always use latest file on disk)
   ['../agents/publisherHotmart','../agents/publisherCakto','../agents/publisherAmazon'].forEach(m => {
-    try { delete require.cache[require.resolve(m)]; } catch {}
+    try { delete require.cache[require.resolve(m)]; } catch (erro) { erroIgnorado('core/autonomousAgent.js:runOneCycle', erro); }
   });
 
   // HOTMART first so we have the real product URL for Cakto's salesPage
@@ -472,7 +473,7 @@ async function runOneCycle(topicOverride = null) {
       amazonUrl:       publishResults.amazon?.url,
       amazonAsin:      publishResults.amazon?.asin || null,
     });
-  } catch (_) {}
+  } catch (_) { erroIgnorado('core/autonomousAgent.js:runOneCycle', _); }
 
   setState({ lastError: null, currentStep: null });
   addHistory({

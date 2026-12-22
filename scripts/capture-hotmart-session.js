@@ -57,7 +57,7 @@ const SESSION_FILE = path.resolve(__dirname, '../data/sessions/hotmart.json');
           console.log(`\n✅ Logged in! JWT sub=${payload.sub} email=${payload.email}`);
           console.log(`   Token expires: ${new Date(payload.exp * 1000).toISOString()}`);
         }
-      } catch (_) {}
+      } catch (_) { console.warn('[erro ignorado] scripts/capture-hotmart-session.js:modulo:', (_ && _.message) || _); }
 
       // Capture cookies + localStorage
       const cookies     = await page.cookies();
@@ -87,7 +87,7 @@ const SESSION_FILE = path.resolve(__dirname, '../data/sessions/hotmart.json');
       }
 
       saved = true;
-    } catch (e) {
+    } catch (e) { console.warn('[erro ignorado] scripts/capture-hotmart-session.js:modulo:', (e && e.message) || e);
       // page navigating, retry
     }
   }

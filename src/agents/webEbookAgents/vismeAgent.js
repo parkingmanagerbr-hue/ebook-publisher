@@ -1,4 +1,5 @@
 'use strict';
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const { createLogger } = require('../../core/logger');
 const logger = createLogger('vismeAgent');
 /**
@@ -24,7 +25,7 @@ fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 fs.mkdirSync(LOGS_DIR, { recursive: true });
 
 async function screenshot(page, name) {
-  try { await page.screenshot({ path: path.join(LOGS_DIR, `visme_${name}.png`), fullPage: false }); } catch {}
+  try { await page.screenshot({ path: path.join(LOGS_DIR, `visme_${name}.png`), fullPage: false }); } catch (erro) { erroIgnorado('agents/webEbookAgents/vismeAgent.js:screenshot', erro); }
 }
 
 async function generateWithVisme({ topic, language, email, googleSessionFile, serviceSessionFile }) {
@@ -97,7 +98,7 @@ async function generateWithVisme({ topic, language, email, googleSessionFile, se
           () => window.location.href.includes('/dashboard') || window.location.href.includes('/v2/'),
           { timeout: 20000 }
         );
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/webEbookAgents/vismeAgent.js:generateWithVisme', erro); }
 
       await saveServiceSession(page, serviceSessionFile, { email, service: 'visme' });
     }
@@ -275,7 +276,7 @@ async function generateWithVisme({ topic, language, email, googleSessionFile, se
       try {
         await page.pdf({ path: pdfPath, format: 'A4', printBackground: true });
         pdfSaved = fs.existsSync(pdfPath) && fs.statSync(pdfPath).size > 5000;
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/webEbookAgents/vismeAgent.js:generateWithVisme', erro); }
     }
 
     if (!pdfSaved) throw new Error('PDF não gerado pelo Visme');

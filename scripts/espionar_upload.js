@@ -107,7 +107,7 @@ async function main() {
         };
       });
       instrumentadas++;
-    } catch {}
+    } catch (erro) { console.warn('[erro ignorado] scripts/espionar_upload.js:main:', (erro && erro.message) || erro); }
   }
   console.log('abas do Hotmart instrumentadas: ' + instrumentadas);
 

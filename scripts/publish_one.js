@@ -12,7 +12,7 @@ const DRY = process.env.DRY === '1';
 (async () => {
   const b = await puppeteer.connect({ browserURL: 'http://localhost:9223', defaultViewport: null });
   // fecha abas de title-setup orfas (evita confusao de aba/valores perdidos)
-  for (const pg of await b.pages()) { if (/title-setup\/kindle/.test(pg.url())) { try { await pg.close(); } catch (_) {} } }
+  for (const pg of await b.pages()) { if (/title-setup\/kindle/.test(pg.url())) { try { await pg.close(); } catch (_) { console.warn('[erro ignorado] scripts/publish_one.js:modulo:', (_ && _.message) || _); } } }
   const p = await b.newPage();
   await p.setViewport({ width: 1366, height: 1000 });
   await p.goto('https://kdp.amazon.com/pt_BR/title-setup/kindle/' + ASIN + '/pricing', { waitUntil: 'networkidle2', timeout: 60000 }).catch(() => {});
@@ -36,7 +36,7 @@ const DRY = process.env.DRY === '1';
     const h = await p.evaluateHandle((m) => [...document.querySelectorAll('input')].find(i => (i.name || '').includes('[' + m + '][price_vat_inclusive]') && i.type === 'text') || null, mk);
     const el = h.asElement();
     if (!el) continue;
-    try { await el.click({ clickCount: 3 }); await p.keyboard.press('Backspace'); await el.type(val, { delay: 35 }); await p.keyboard.press('Tab'); filled++; } catch (_) {}
+    try { await el.click({ clickCount: 3 }); await p.keyboard.press('Backspace'); await el.type(val, { delay: 35 }); await p.keyboard.press('Tab'); filled++; } catch (_) { console.warn('[erro ignorado] scripts/publish_one.js:modulo:', (_ && _.message) || _); }
     await sleep(400);
   }
   await sleep(3000);

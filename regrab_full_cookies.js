@@ -28,7 +28,7 @@ async function regrab(browser, name){
   const { cookies: allCookies } = await client.send('Network.getAllCookies');
   const cookies = allCookies.filter(c => cfg.domains.test((c.domain||'').replace(/^\./,'')));
   let localStorage = {};
-  try { localStorage = await page.evaluate(()=>{const o={};for(let i=0;i<window.localStorage.length;i++){const k=window.localStorage.key(i);o[k]=window.localStorage.getItem(k);}return o;}); } catch(_){}
+  try { localStorage = await page.evaluate(()=>{const o={};for(let i=0;i<window.localStorage.length;i++){const k=window.localStorage.key(i);o[k]=window.localStorage.getItem(k);}return o;}); } catch(_){ console.warn('[erro ignorado] regrab_full_cookies.js:regrab:', (_ && _.message) || _); }
   fs.mkdirSync(SESSIONS,{recursive:true});
   fs.writeFileSync(path.join(SESSIONS,name+'.json'), JSON.stringify({platform:name,savedAt:Date.now(),savedAtHuman:new Date().toLocaleString('pt-BR'),url:page.url(),cookies,localStorage},null,2));
   const domains=[...new Set(cookies.map(c=>c.domain))];

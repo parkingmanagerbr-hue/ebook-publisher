@@ -37,14 +37,14 @@ async function saveSession(page, platform) {
       for(let i=0;i<window.localStorage.length;i++){const k=window.localStorage.key(i);obj[k]=window.localStorage.getItem(k);}
       return obj;
     });
-  } catch {}
+  } catch (erro) { console.warn('[erro ignorado] scripts/setup-sessions.js:saveSession:', (erro && erro.message) || erro); }
   try {
     sessionStorage = await page.evaluate(()=>{
       const obj={};
       for(let i=0;i<window.sessionStorage.length;i++){const k=window.sessionStorage.key(i);obj[k]=window.sessionStorage.getItem(k);}
       return obj;
     });
-  } catch {}
+  } catch (erro) { console.warn('[erro ignorado] scripts/setup-sessions.js:saveSession:', (erro && erro.message) || erro); }
 
   const data = { platform, savedAt: Date.now(), url: page.url(), cookies, localStorage, sessionStorage };
   fs.writeFileSync(outPath, JSON.stringify(data, null, 2));

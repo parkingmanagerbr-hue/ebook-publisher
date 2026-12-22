@@ -55,7 +55,7 @@ async function main() {
     semArquivo: conj('SELECT produto p FROM hotmart_sem_arquivo'),
     vendas: new Map(),
   };
-  try { for (const r of db.prepare('SELECT produto_id p, COUNT(*) n FROM vendas_hotmart GROUP BY 1').all()) info.vendas.set(String(r.p), r.n); } catch { /* sem vendas */ }
+  try { for (const r of db.prepare('SELECT produto_id p, COUNT(*) n FROM vendas_hotmart GROUP BY 1').all()) info.vendas.set(String(r.p), r.n); } catch (erro) { console.warn('[erro ignorado] scripts/duplicadosHotmart.js:main:', (erro && erro.message) || erro); /* sem vendas */ }
 
   const jaFeitas = new Set(db.prepare('SELECT copia FROM hotmart_copias WHERE pausada = 1').all().map(r => r.copia));
   const grava = db.prepare('INSERT INTO hotmart_copias VALUES (?,?,?,?,?) ON CONFLICT(copia) DO UPDATE SET canonico = excluded.canonico, pausada = excluded.pausada, quando = excluded.quando');

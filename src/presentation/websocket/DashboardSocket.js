@@ -15,6 +15,7 @@
  */
 'use strict';
 
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const STATS_INTERVAL_MS = 5000;
 
 class DashboardSocket {
@@ -112,7 +113,7 @@ class DashboardSocket {
         cakto:   { active: this.orchestrator._processing.cakto,   queueSize: this.orchestrator.getQueueStatus().cakto?.size   || 0 },
         amazon:  { active: this.orchestrator._processing.amazon,  queueSize: this.orchestrator.getQueueStatus().amazon?.size  || 0 },
       });
-    } catch {}
+    } catch (erro) { erroIgnorado('presentation/websocket/DashboardSocket.js:_emitStats', erro); }
   }
 
   stop() {

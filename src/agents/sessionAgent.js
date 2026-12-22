@@ -11,6 +11,7 @@
  *
  * Integração: chamado por autonomousAgent.js antes de cada ciclo de publicação.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const puppeteer = require('puppeteer');
 const path      = require('path');
 const fs        = require('fs');
@@ -122,7 +123,7 @@ async function checkSessionViaApi(platform, session) {
       if (oidcData.expires_at && oidcData.expires_at * 1000 > Date.now()) {
         return true; // Token OIDC ainda válido — sessão ok
       }
-    } catch {}
+    } catch (erro) { erroIgnorado('agents/sessionAgent.js:checkSessionViaApi', erro); }
   }
 
   // Fallback: chave padrão no localStorage
@@ -324,14 +325,14 @@ async function tryCredentialLogin(page, platform, browser) {
         const screenshotPath = path.join(__dirname, '../../data/logs', `${platform}_login_fail.png`);
         await page.screenshot({ path: screenshotPath, fullPage: false });
         logger.info(`[${platform}] Screenshot de falha salva: ${screenshotPath}`);
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/sessionAgent.js:tryCredentialLogin', erro); }
       // Log page title and visible text for debugging
       let title = '', bodyText = '';
       try {
         title = await page.title();
         bodyText = await page.evaluate(() => document.body?.innerText?.slice(0, 500) || '');
         logger.warn(`[${platform}] Login página — título: "${title}" | texto: "${bodyText.replace(/\n/g,' ').slice(0,200)}"`);
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/sessionAgent.js:tryCredentialLogin', erro); }
 
       // CAPTCHA = parede humana, nao falha transitoria.
       //
@@ -389,7 +390,7 @@ async function renewViaPuppeteer(platform) {
     // Injetar cookies existentes
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 60000 });
     for (const cookie of (session.cookies || [])) {
-      try { await page.setCookie(cookie); } catch {}
+      try { await page.setCookie(cookie); } catch (erro) { erroIgnorado('agents/sessionAgent.js:renewViaPuppeteer', erro); }
     }
 
     // Injetar localStorage/sessionStorage
@@ -463,7 +464,7 @@ async function renewViaPuppeteer(platform) {
 
   } catch (err) {
     logger.error(`[${platform}] Erro na renovação: ${err.message}`);
-    try { await browser.close(); } catch {}
+    try { await browser.close(); } catch (erro) { erroIgnorado('agents/sessionAgent.js:renewViaPuppeteer', erro); }
     return false;
   }
 }

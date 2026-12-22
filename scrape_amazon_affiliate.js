@@ -8,7 +8,7 @@ const hires=u=>u.replace(/\._[^.]+_\./,'.'); // remove size modifier -> full-res
   const b=await puppeteer.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--no-sandbox','--disable-blink-features=AutomationControlled']});
   const p=await b.newPage();
   await p.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36');
-  for(const c of (sess.cookies||[])){try{const x={...c};delete x.sameSite;if(x.expires===-1)delete x.expires;if(!x.url)x.url='https://'+(x.domain||'amazon.com.br').replace(/^\./,'');await p.setCookie(x);}catch(_){}}
+  for(const c of (sess.cookies||[])){try{const x={...c};delete x.sameSite;if(x.expires===-1)delete x.expires;if(!x.url)x.url='https://'+(x.domain||'amazon.com.br').replace(/^\./,'');await p.setCookie(x);}catch(_){ console.warn('[erro ignorado] scrape_amazon_affiliate.js:modulo:', (_ && _.message) || _); }}
   const all=[]; const seen=new Set();
   for(const kw of KEYWORDS){
     await p.goto('https://www.amazon.com.br/s?k='+encodeURIComponent(kw),{waitUntil:'domcontentloaded',timeout:40000}).catch(()=>{});

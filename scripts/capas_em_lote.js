@@ -174,7 +174,7 @@ function baixarCapasEmLote(itens, destinoDir) {
   fs.mkdirSync(destinoDir, { recursive: true });
   if (noServidor()) {
     // A capa vai a pagina em base64, entao basta o arquivo estar aqui.
-    for (const i of itens) { try { fs.copyFileSync(i.cover_path, path.join(destinoDir, i.pid + '.png')); } catch (_) { /* protocolo: capa ausente fica fora do mapa abaixo */ } }
+    for (const i of itens) { try { fs.copyFileSync(i.cover_path, path.join(destinoDir, i.pid + '.png')); } catch (_) { console.warn('[erro ignorado] scripts/capas_em_lote.js:baixarCapasEmLote:', (_ && _.message) || _); /* protocolo: capa ausente fica fora do mapa abaixo */ } }
   } else {
   const copias = itens
     .map(i => `cp '${i.cover_path}' /tmp/lotecapas/${i.pid}.png 2>/dev/null || true`)
@@ -193,7 +193,7 @@ function baixarCapasEmLote(itens, destinoDir) {
   // quebrava ali e o relatorio mostrava so "subidas 0/0". Caminho relativo
   // funciona igual nos dois.
   execFileSync('tar', ['-xzf', 'lote.tgz'], { cwd: destinoDir, timeout: 300000 });
-  try { fs.unlinkSync(tgz); } catch {}
+  try { fs.unlinkSync(tgz); } catch (erro) { console.warn('[erro ignorado] scripts/capas_em_lote.js:baixarCapasEmLote:', (erro && erro.message) || erro); }
   }
 
   const mapa = new Map();
@@ -331,7 +331,7 @@ async function main() {
       } catch (e) {
         r = { erro: String(e.message).slice(0, 80) };
       }
-      try { if (local) fs.unlinkSync(local); } catch {}
+      try { if (local) fs.unlinkSync(local); } catch (erro) { console.warn('[erro ignorado] scripts/capas_em_lote.js:main:', (erro && erro.message) || erro); }
 
       if (r && r.erro === 'SESSAO_MORTA') {
         console.log('  sessao do Hotmart caiu — abortando o lote (nada e marcado)');

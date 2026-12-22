@@ -242,7 +242,7 @@ function main() {
     .map(f => path.join('test', f));
   const destino = path.join(RAIZ, 'coverage', 'lcov.info');
   fs.mkdirSync(path.dirname(destino), { recursive: true });
-  try { fs.unlinkSync(destino); } catch { /* primeira execucao */ }
+  try { fs.unlinkSync(destino); } catch (erro) { console.warn('[erro ignorado] scripts/gateCobertura.js:main:', (erro && erro.message) || erro); /* primeira execucao */ }
 
   const r = spawnSync(process.execPath, [
     '--test', '--experimental-test-coverage',

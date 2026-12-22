@@ -39,8 +39,8 @@ function detectBestProfile() {
       const count = row?.c || 0;
       console.log(`  Perfil ${pd}: ${count} cookies hotmart/cakto`);
       if (count > bestCount) { bestCount = count; best = pd; }
-    } catch (_) {}
-    finally { try { fs.unlinkSync(tmpDb); } catch (_) {} }
+    } catch (_) { console.warn('[erro ignorado] scripts/extract-chrome-cookies-v2.js:detectBestProfile:', (_ && _.message) || _); }
+    finally { try { fs.unlinkSync(tmpDb); } catch (_) { console.warn('[erro ignorado] scripts/extract-chrome-cookies-v2.js:detectBestProfile:', (_ && _.message) || _); } }
   }
   console.log(`  → Usando perfil: ${best} (${bestCount} cookies relevantes)`);
   return path.join(CHROME_DIR, best, 'Network', 'Cookies');
@@ -235,7 +235,7 @@ async function main() {
     // Carregar sessão anterior para preservar localStorage
     const sessionFile = path.join(SESS_DIR, `${key}.json`);
     let prev = {};
-    try { prev = JSON.parse(fs.readFileSync(sessionFile, 'utf8')); } catch {}
+    try { prev = JSON.parse(fs.readFileSync(sessionFile, 'utf8')); } catch (erro) { console.warn('[erro ignorado] scripts/extract-chrome-cookies-v2.js:main:', (erro && erro.message) || erro); }
 
     const session = {
       platform: key,

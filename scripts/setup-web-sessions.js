@@ -102,7 +102,7 @@ async function saveSession(page, service, email) {
       }
       return obj;
     });
-  } catch {}
+  } catch (erro) { console.warn('[erro ignorado] scripts/setup-web-sessions.js:saveSession:', (erro && erro.message) || erro); }
 
   const safeEmail = email.replace(/[@.]/g, '_');
   const sessFile  = path.join(SESS_DIR, `${service}_${safeEmail}.json`);
@@ -123,7 +123,7 @@ async function saveSession(page, service, email) {
   // Salvar também no genia
   const geniaFile = path.join(GENIA_DIR, 'web_service_sessions.json');
   let geniaLog = [];
-  try { geniaLog = JSON.parse(fs.readFileSync(geniaFile, 'utf8')); } catch {}
+  try { geniaLog = JSON.parse(fs.readFileSync(geniaFile, 'utf8')); } catch (erro) { console.warn('[erro ignorado] scripts/setup-web-sessions.js:saveSession:', (erro && erro.message) || erro); }
   geniaLog = geniaLog.filter(e => !(e.service === service && e.email === email));
   geniaLog.unshift({ service, email, savedAt: new Date().toISOString(), sessionFile: sessFile, cookieCount: cookies.length });
   fs.writeFileSync(geniaFile, JSON.stringify(geniaLog, null, 2));

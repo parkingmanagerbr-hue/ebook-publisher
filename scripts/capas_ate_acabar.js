@@ -58,7 +58,7 @@ function regerar(quantos) {
  * pergunta a API antes de liberar, entao rodar de rotina nao mascara queda real.
  */
 function destravarIA() {
-  try { ssh(`docker exec ${CONTAINER} sh -c "cd /app && node scripts/destravar_ia.js"`, 180000); } catch {}
+  try { ssh(`docker exec ${CONTAINER} sh -c "cd /app && node scripts/destravar_ia.js"`, 180000); } catch (erro) { console.warn('[erro ignorado] scripts/capas_ate_acabar.js:destravarIA:', (erro && erro.message) || erro); }
 }
 
 function dormir(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }

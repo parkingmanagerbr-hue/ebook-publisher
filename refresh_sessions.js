@@ -31,7 +31,7 @@ async function saveSession(page, platform, sessionFile) {
       }
       return o;
     });
-  } catch(e) {}
+  } catch(e) { console.warn('[erro ignorado] refresh_sessions.js:saveSession:', (e && e.message) || e); }
   const session = {
     platform,
     savedAt: Date.now(),

@@ -8,6 +8,7 @@
  *   3. Faz deploy do hub e re-deploy das LPs com links cruzados
  */
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs    = require('fs');
 const path  = require('path');
 const https = require('https');
@@ -44,7 +45,7 @@ let _db;
 function getDb() {
   if (_db) return _db;
   const Database = require('better-sqlite3');
-  try { fs.mkdirSync(path.dirname(DB_PATH), { recursive: true }); } catch (_) {}
+  try { fs.mkdirSync(path.dirname(DB_PATH), { recursive: true }); } catch (_) { erroIgnorado('agents/backlinkAgent.js:getDb', _); }
   _db = new Database(DB_PATH);
   _db.pragma('journal_mode = WAL');
   return _db;
@@ -319,7 +320,7 @@ function readLpHtml(slug) {
     : path.join(process.cwd(), 'data', 'landing_pages', slug, 'index.html');
   try {
     if (fs.existsSync(filePath)) return fs.readFileSync(filePath, 'utf8');
-  } catch (_) {}
+  } catch (_) { erroIgnorado('agents/backlinkAgent.js:readLpHtml', _); }
   return null;
 }
 

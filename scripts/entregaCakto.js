@@ -42,7 +42,7 @@ async function cabecalhos() {
   const nomesNovos = new Set(novos.map(c => c.split('=')[0]));
   cookies = cookies.filter(c => !nomesNovos.has(c.split('=')[0])).concat(novos);
   let token = null;
-  try { token = (await r.json()).csrfToken; } catch { /* sem corpo */ }
+  try { token = (await r.json()).csrfToken; } catch (erro) { console.warn('[erro ignorado] scripts/entregaCakto.js:cabecalhos:', (erro && erro.message) || erro); /* sem corpo */ }
   if (!token) throw new Error('get-csrf-token nao devolveu token (HTTP ' + r.status + ')');
   return { ...base, cookie: cookies.join('; '), 'x-csrftoken': token };
 }
@@ -169,7 +169,7 @@ async function main() {
           const r = comImagem.image ? 'imagem' : 'imagem-nao-persistiu';
           cont[r] = (cont[r] || 0) + 1;
           if (!comImagem.image) marca.run(e.id, produtoId, r, Date.now());
-        } finally { try { fs.unlinkSync(jpg); } catch {} }
+        } finally { try { fs.unlinkSync(jpg); } catch (erro) { console.warn('[erro ignorado] scripts/entregaCakto.js:main:', (erro && erro.message) || erro); } }
       }
     } catch (err) {
       cont.erro = (cont.erro || 0) + 1;

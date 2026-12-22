@@ -47,7 +47,7 @@ async function uploadCover(page, jpg) {
     ]);
     await chooser.accept([jpg]);
     return 'chooser';
-  } catch (e) { /* fallback */ }
+  } catch (e) { console.warn('[erro ignorado] scripts/fix_kdp_cover.js:uploadCover:', (e && e.message) || e); /* fallback */ }
   // fallback: setar no input de imagem diretamente
   const inputs = await page.$$('input[type="file"]');
   for (let i = inputs.length - 1; i >= 0; i--) {

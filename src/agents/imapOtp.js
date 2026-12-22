@@ -13,6 +13,7 @@
  *   OTP_IMAP_PASSWORD  required (the mailbox password / app password)
  */
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 let ImapFlow;
 try { ({ ImapFlow } = require('imapflow')); } catch { ImapFlow = null; }
 
@@ -133,7 +134,7 @@ async function fetchOtp({ senderHint = 'cakto', subjectHints = ['código', 'code
     }
     return null;
   } finally {
-    try { await client.logout(); } catch {}
+    try { await client.logout(); } catch (erro) { erroIgnorado('agents/imapOtp.js:fetchOtp', erro); }
   }
 }
 

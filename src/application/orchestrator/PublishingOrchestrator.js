@@ -10,6 +10,7 @@
  */
 "use strict";
 
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const EventEmitter = require("events");
 const { PublishingQueue }       = require("../../infrastructure/queue/PublishingQueue");
 const { HotmartAgent }          = require("../../infrastructure/stores/HotmartAgent");
@@ -172,7 +173,7 @@ class PublishingOrchestrator extends EventEmitter {
     try {
       const stats = await this.repo.getStats();
       this.emit("stats", stats);
-    } catch {}
+    } catch (erro) { erroIgnorado('application/orchestrator/PublishingOrchestrator.js:emitStats', erro); }
   }
 }
 

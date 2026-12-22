@@ -18,6 +18,7 @@
  *   HOTMAIL_SESSION_FILE  default "/app/data/sessions/hotmail.json"
  */
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const puppeteer = require('puppeteer');
 const path      = require('path');
 const fs        = require('fs');
@@ -250,7 +251,7 @@ async function findCaktoOtpEmail(page, maxAgeMs) {
       () => document.readyState === 'complete' && !!document.querySelector('[placeholder*="Pesquisar" i], [placeholder*="Search" i], [aria-label*="Pesquisar" i], [aria-label*="Search" i]'),
       { timeout: 15000 }
     );
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/hotmailOtpPuppeteer.js:findCaktoOtpEmail', erro); }
   await sleep(1000);
 
   // Type "cakto" in search box and press Enter
@@ -345,7 +346,7 @@ async function scanVisibleEmails(page, maxAgeMs) {
       () => document.querySelector('[role="main"] [class*="body"], [aria-label*="Corpo" i], [aria-label*="Body" i], [class*="ReadingPane"]') !== null,
       { timeout: 8000 }
     );
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/hotmailOtpPuppeteer.js:scanVisibleEmails', erro); }
   await sleep(1000);
 
   // Extract OTP from the email body + subject
@@ -403,7 +404,7 @@ async function fetchOtp({ maxAgeMs = 600_000 } = {}) {
       await page.goto('https://outlook.live.com', { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
       await sleep(1000);
       for (const cookie of session.cookies) {
-        try { await page.setCookie(cookie); } catch {}
+        try { await page.setCookie(cookie); } catch (erro) { erroIgnorado('agents/hotmailOtpPuppeteer.js:fetchOtp', erro); }
       }
     }
 
@@ -452,7 +453,7 @@ async function fetchOtp({ maxAgeMs = 600_000 } = {}) {
     return null;
   } finally {
     if (browser) {
-      try { await browser.close(); } catch {}
+      try { await browser.close(); } catch (erro) { erroIgnorado('agents/hotmailOtpPuppeteer.js:fetchOtp', erro); }
     }
   }
 }

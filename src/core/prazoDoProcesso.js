@@ -14,6 +14,7 @@
  * codigo proprio (3), e quem chamou segue para a proxima coisa.
  */
 
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const CODIGO_PRAZO = 3;
 
 /**
@@ -27,7 +28,7 @@ function armarPrazoDoProcesso({ ms, oQue = 'processo', log = console, sair = pro
     try {
       log.error('PRAZO DO PROCESSO: ' + String(oQue).replace(/[\r\n\t]+/g, ' ').slice(0, 60) +
         ' passou de ' + Math.round(limite / 60000) + ' min sem terminar — encerrando (provavel travamento no Chrome)');
-    } catch (_) { /* avisar nao pode impedir de sair */ }
+    } catch (_) { erroIgnorado('core/prazoDoProcesso.js:armarPrazoDoProcesso', _); /* avisar nao pode impedir de sair */ }
     sair(CODIGO_PRAZO);
   }, limite);
   if (t && typeof t.unref === 'function') t.unref();

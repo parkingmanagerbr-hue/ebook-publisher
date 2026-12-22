@@ -7,6 +7,7 @@
  *  - Handles modal and inline form patterns
  *  - Extracts product shortlink URL from page after creation
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const puppeteer = require('puppeteer');
 const path = require('path');
 const fs = require('fs');
@@ -110,7 +111,7 @@ async function screenshot(page, label) {
     const f = path.join(LOGS_DIR, 'cakto_' + label + '.png');
     await page.screenshot({ path: f, fullPage: false });
     log.info('Screenshot: ' + f);
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/publisherCakto.js:screenshot', erro); }
 }
 
 // ── Click button by text — two-stage: standard selectors then ALL elements ────
@@ -305,7 +306,7 @@ async function publishToCakto(ebook) {
     await sleep(1000);
 
     for (const cookie of (session.cookies || [])) {
-      try { await page.setCookie(cookie); } catch {}
+      try { await page.setCookie(cookie); } catch (erro) { erroIgnorado('agents/publisherCakto.js:publishToCakto', erro); }
     }
 
     // ── Verify login ──────────────────────────────────────────────────────────
@@ -479,7 +480,7 @@ async function publishToCakto(ebook) {
             }
           }
           await sleep(5000);
-          try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 15000 }); } catch {}
+          try { await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 15000 }); } catch (erro) { erroIgnorado('agents/publisherCakto.js:publishToCakto', erro); }
           await sleep(3000);
 
           currentUrl = page.url();
@@ -491,11 +492,11 @@ async function publishToCakto(ebook) {
             log.info('Cakto 2FA: código de 6 dígitos enviado para o email. Aguardando...');
             log.info('   (auto: tentando ler código via IMAP) | manual: echo XXXXXX > /app/data/cakto_otp.txt');
             const CAKTO_OTP_FILE = '/app/data/cakto_otp.txt';
-            try { fs.mkdirSync('/app/data', { recursive: true }); fs.writeFileSync(CAKTO_OTP_FILE, 'WAITING'); } catch {}
+            try { fs.mkdirSync('/app/data', { recursive: true }); fs.writeFileSync(CAKTO_OTP_FILE, 'WAITING'); } catch (erro) { erroIgnorado('agents/publisherCakto.js:publishToCakto', erro); }
             let imapOtp = null;
-            try { imapOtp = require('./imapOtp'); } catch {}
+            try { imapOtp = require('./imapOtp'); } catch (erro) { erroIgnorado('agents/publisherCakto.js:publishToCakto', erro); }
             let hotmailPuppeteer = null;
-            try { hotmailPuppeteer = require('./hotmailOtpPuppeteer'); } catch {}
+            try { hotmailPuppeteer = require('./hotmailOtpPuppeteer'); } catch (erro) { erroIgnorado('agents/publisherCakto.js:publishToCakto', erro); }
             const code2faSentAt = Date.now();
             const otpDeadline = Date.now() + 300_000; // 5 min
             while (Date.now() < otpDeadline) {
@@ -558,7 +559,7 @@ async function publishToCakto(ebook) {
                   await screenshot(page, 'after_2fa');
                   break;
                 }
-              } catch {}
+              } catch (erro) { erroIgnorado('agents/publisherCakto.js:publishToCakto', erro); }
             }
           }
 
@@ -569,7 +570,7 @@ async function publishToCakto(ebook) {
             try {
               const cookies = await page.cookies();
               let ls = {};
-              try { ls = await page.evaluate(() => { const o={}; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k);} return o; }); } catch {}
+              try { ls = await page.evaluate(() => { const o={}; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k);} return o; }); } catch (erro) { erroIgnorado('agents/publisherCakto.js:publishToCakto', erro); }
               const newSession = { platform: 'cakto', savedAt: Date.now(), savedAtHuman: new Date().toLocaleString('pt-BR'), url: page.url(), cookies, localStorage: ls };
               fs.mkdirSync(path.dirname(SESSION_FILE), { recursive: true });
               fs.writeFileSync(SESSION_FILE, JSON.stringify(newSession, null, 2));
@@ -997,7 +998,7 @@ async function publishToCakto(ebook) {
           interceptedProductId = lido.id;
           log.info('Intercepted product field: ' + lido.campo.slice(0, 80) + ' from ' + rUrl.slice(-60));
         }
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/publisherCakto.js:requestFinishedHandler', erro); }
     };
     page.on('requestfinished', requestFinishedHandler);
 
@@ -1592,7 +1593,7 @@ async function publishToCakto(ebook) {
       fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
       const safeTitle = ebook.title.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 40);
       await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'cakto_' + safeTitle + '.png') });
-    } catch {}
+    } catch (erro) { erroIgnorado('agents/publisherCakto.js:publishToCakto', erro); }
 
     // ── Real success detection ─────────────────────────────────────────────────
     // productCreatedViaWizard = explicit success (card selected + Cadastrar clicked)
@@ -1638,7 +1639,7 @@ async function publishToCakto(ebook) {
     try {
       fs.mkdirSync(LOGS_DIR, { recursive: true });
       await page.screenshot({ path: path.join(LOGS_DIR, 'cakto_error.png') }).catch(() => {});
-    } catch {}
+    } catch (erro) { erroIgnorado('agents/publisherCakto.js:publishToCakto', erro); }
     await browser.close().catch(() => {});
     return { success: false, error: err.message, platform: 'cakto' };
   }

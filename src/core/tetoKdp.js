@@ -8,6 +8,7 @@
  * conta. O dono pediu 5 por dia. Cada TENTATIVA (cada uma abre um rascunho) vira uma linha num
  * registro em disco, e o dia e o do NEGOCIO (fuso de Sao Paulo), nunca UTC.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs = require('fs');
 const { diaDoNegocio } = require('../agents/gplayRegras');
 
@@ -26,7 +27,7 @@ function vagasDoDia(linhas, hoje, teto = TETO_PADRAO) {
 function idsDeHoje(linhas, hoje) {
   const ids = new Set();
   for (const l of Array.isArray(linhas) ? linhas : []) {
-    try { const o = JSON.parse(l); if (o.dia === hoje && o.id) ids.add(String(o.id)); } catch (_) { /* protocolo: linha ilegivel nao nomeia livro */ }
+    try { const o = JSON.parse(l); if (o.dia === hoje && o.id) ids.add(String(o.id)); } catch (_) { erroIgnorado('core/tetoKdp.js:idsDeHoje', _); /* protocolo: linha ilegivel nao nomeia livro */ }
   }
   return ids;
 }

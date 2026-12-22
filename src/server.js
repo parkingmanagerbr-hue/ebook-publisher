@@ -5,6 +5,7 @@
  */
 'use strict';
 
+const { erroIgnorado } = require('./utils/erroIgnorado');
 require('dotenv').config();
 const express    = require('express');
 const http       = require('http');
@@ -53,7 +54,7 @@ const DATA_DIR = path.join(__dirname, '../data');
   path.join(DATA_DIR, 'db'),
 ].forEach(dir => {
   try { fs.mkdirSync(dir, { recursive: true }); }
-  catch (e) { /* already exists or permission error — logged below */ }
+  catch (e) { erroIgnorado('server.js:modulo', e); /* already exists or permission error — logged below */ }
 });
 logger.info('Data directories ensured: ' + DATA_DIR);
 
@@ -161,7 +162,7 @@ app.post('/api/amazon-otp', (req, res) => {
     fs.writeFileSync(otpFile, code);
     logger.info('[amazon-otp] Código recebido via API: ' + code);
     // Resetar circuit breaker — Amazon pode tentar publicar novamente
-    try { const a = require('./core/autonomousAgent'); if (a.amazonCircuitReset) a.amazonCircuitReset(); } catch (_) {}
+    try { const a = require('./core/autonomousAgent'); if (a.amazonCircuitReset) a.amazonCircuitReset(); } catch (_) { erroIgnorado('server.js:modulo', _); }
     res.json({ ok: true, code, message: 'Código enviado ao publisher Amazon — circuit breaker resetado' });
   } catch (e) {
     res.status(500).json({ error: e.message });
@@ -232,7 +233,7 @@ app.get('/painel', (req, res) => {
       aff.clicks = db.prepare('SELECT COALESCE(sum(click_count),0) c FROM affiliate_products').get().c;
       aff.byPlat = db.prepare("SELECT platform, count(*) total, COALESCE(sum(affiliate_link IS NOT NULL),0) com_link, COALESCE(sum(click_count),0) clicks FROM affiliate_products GROUP BY platform ORDER BY clicks DESC, total DESC").all();
       aff.top = db.prepare('SELECT product_name, platform, click_count, image_url, landing_page_url FROM affiliate_products WHERE click_count > 0 ORDER BY click_count DESC LIMIT 15').all();
-      try { aff.daily = db.prepare("SELECT substr(clicked_at,1,10) d, count(*) c FROM affiliate_clicks GROUP BY d ORDER BY d DESC LIMIT 14").all(); } catch (_) {}
+      try { aff.daily = db.prepare("SELECT substr(clicked_at,1,10) d, count(*) c FROM affiliate_clicks GROUP BY d ORDER BY d DESC LIMIT 14").all(); } catch (_) { erroIgnorado('server.js:modulo', _); }
       db.close();
     } catch (e) { aff.err = e.message; }
 

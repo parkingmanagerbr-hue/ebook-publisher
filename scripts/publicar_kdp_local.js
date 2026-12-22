@@ -170,7 +170,7 @@ async function publicarRodada() {
       falhas++;
       log.error('FALHA "' + umaLinha(e.title, 50) + '": ' + umaLinha(err && err.message, 160));
     } finally {
-      for (const f of [pdfLocal, capaLocal]) { try { fs.unlinkSync(f); } catch (_) {} }
+      for (const f of [pdfLocal, capaLocal]) { try { fs.unlinkSync(f); } catch (_) { console.warn('[erro ignorado] scripts/publicar_kdp_local.js:publicarRodada:', (_ && _.message) || _); } }
     }
   }
   return { publicados, falhas };

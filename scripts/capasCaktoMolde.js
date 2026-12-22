@@ -38,7 +38,7 @@ async function lerJson(rota, H) {
       const r = await fetch(API + rota, { headers: H });
       if (r.ok) return await r.json();
       if (r.status === 404) return null;
-    } catch (_) { /* tenta de novo */ }
+    } catch (_) { console.warn('[erro ignorado] scripts/capasCaktoMolde.js:lerJson:', (_ && _.message) || _); /* tenta de novo */ }
     await dormir(2000 * (t + 1));
   }
   throw new Error('Cakto nao respondeu: ' + rota);

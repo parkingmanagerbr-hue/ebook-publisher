@@ -10,6 +10,7 @@
  *
  * Nada aqui imprime valor de cookie: o log leva so a contagem.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const fs = require('fs');
 
 const ARQUIVO = process.env.CAKTO_SESSION_FILE || '/app/data/sessions/cakto.json';
@@ -51,7 +52,7 @@ async function renovarDoChrome({ lerCookies = cookiesDoChrome, arquivo = ARQUIVO
 
   let antigo = {};
   try { antigo = JSON.parse(disco.readFileSync(arquivo, 'utf8')); disco.copyFileSync(arquivo, arquivo + '.bak'); }
-  catch (_) { /* protocolo: arquivo ausente ou ilegivel — o novo nasce do zero */ }
+  catch (_) { erroIgnorado('core/sessaoCakto.js:renovarDoChrome', _); /* protocolo: arquivo ausente ou ilegivel — o novo nasce do zero */ }
   const quando = agora().toISOString();
   const novo = { ...antigo, platform: antigo.platform || 'cakto', cookies: ck, cookieCount: ck.length, savedAt: quando, savedAtHuman: quando, lastRenewed: quando };
   disco.writeFileSync(arquivo + '.tmp', JSON.stringify(novo, null, 2));

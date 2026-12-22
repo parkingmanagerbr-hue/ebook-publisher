@@ -38,7 +38,7 @@ async function saveSession(page, platform) {
     localStorage = await page.evaluate(() => {
       const o = {}; for (let i = 0; i < window.localStorage.length; i++) { const k = window.localStorage.key(i); o[k] = window.localStorage.getItem(k); } return o;
     });
-  } catch (_) {}
+  } catch (_) { console.warn('[erro ignorado] renew_and_discover.js:saveSession:', (_ && _.message) || _); }
   const file = path.join(SESSIONS, platform + '.json');
   fs.mkdirSync(SESSIONS, { recursive: true });
   fs.writeFileSync(file, JSON.stringify({ platform, savedAt: Date.now(), savedAtHuman: new Date().toLocaleString('pt-BR'), url: page.url(), cookies, localStorage }, null, 2));

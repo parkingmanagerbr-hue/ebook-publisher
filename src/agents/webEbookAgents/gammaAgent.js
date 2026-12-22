@@ -1,4 +1,5 @@
 'use strict';
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const { createLogger } = require('../../core/logger');
 const logger = createLogger('gammaAgent');
 /**
@@ -29,7 +30,7 @@ fs.mkdirSync(LOGS_DIR, { recursive: true });
 async function screenshot(page, name) {
   try {
     await page.screenshot({ path: path.join(LOGS_DIR, `gamma_${name}.png`), fullPage: false });
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/webEbookAgents/gammaAgent.js:screenshot', erro); }
 }
 
 /**

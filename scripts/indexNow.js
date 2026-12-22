@@ -40,7 +40,7 @@ function obterChave() {
   try {
     const guardada = fs.readFileSync(arquivo, 'utf8').trim();
     if (chaveValida(guardada)) return guardada;
-  } catch (_) { /* primeira vez */ }
+  } catch (_) { console.warn('[erro ignorado] scripts/indexNow.js:obterChave:', (_ && _.message) || _); /* primeira vez */ }
   const nova = crypto.randomBytes(16).toString('hex');
   fs.writeFileSync(arquivo, nova);
   return nova;

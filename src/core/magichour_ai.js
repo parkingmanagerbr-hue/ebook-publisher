@@ -13,6 +13,7 @@
  *
  * ATENÇÃO CRÉDITOS: vídeo é caro (~24 cr/seg). Use parcimoniosamente.
  */
+const { erroIgnorado } = require('../utils/erroIgnorado');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
@@ -45,7 +46,7 @@ function _req(method, urlPath, body, key) {
       rs.on('end', () => {
         const txt = Buffer.concat(ch).toString('utf8');
         let json = null;
-        try { json = JSON.parse(txt); } catch { /* keep raw */ }
+        try { json = JSON.parse(txt); } catch (erro) { erroIgnorado('core/magichour_ai.js:_req', erro); /* keep raw */ }
         if (rs.statusCode === 402 || (rs.statusCode === 403 && /credit|balance|insufficient|locked/i.test(txt))) {
           _exhausted.add(key);
           const e = new Error('Magic Hour: sem créditos (' + rs.statusCode + ')'); e.noCredits = true;

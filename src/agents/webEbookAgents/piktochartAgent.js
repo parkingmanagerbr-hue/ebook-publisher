@@ -1,4 +1,5 @@
 'use strict';
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const { createLogger } = require('../../core/logger');
 const logger = createLogger('piktochartAgent');
 /**
@@ -23,7 +24,7 @@ fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 fs.mkdirSync(LOGS_DIR, { recursive: true });
 
 async function screenshot(page, name) {
-  try { await page.screenshot({ path: path.join(LOGS_DIR, `piktochart_${name}.png`), fullPage: false }); } catch {}
+  try { await page.screenshot({ path: path.join(LOGS_DIR, `piktochart_${name}.png`), fullPage: false }); } catch (erro) { erroIgnorado('agents/webEbookAgents/piktochartAgent.js:screenshot', erro); }
 }
 
 async function generateWithPiktochart({ topic, language, email, googleSessionFile, serviceSessionFile }) {
@@ -107,7 +108,7 @@ async function generateWithPiktochart({ topic, language, email, googleSessionFil
           () => !window.location.href.includes('/login') && !window.location.href.includes('/signup'),
           { timeout: 20000 }
         );
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/webEbookAgents/piktochartAgent.js:generateWithPiktochart', erro); }
 
       await saveServiceSession(page, serviceSessionFile, { email, service: 'piktochart' });
     }

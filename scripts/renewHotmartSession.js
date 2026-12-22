@@ -208,7 +208,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       try {
         await page.goto('https://app.hotmart.com/products', { waitUntil: 'domcontentloaded', timeout: 20000 });
         await sleep(3000);
-      } catch(e) {}
+      } catch(e) { console.warn('[erro ignorado] scripts/renewHotmartSession.js:modulo:', (e && e.message) || e); }
     }
 
     // Step 7: Capture cookies + JWT

@@ -25,7 +25,7 @@ const hires = u => (u || '').replace(/\._[^.]+_\./, '.');
     const s = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/sessions/amazon.json'), 'utf8'));
     const client = await page.target().createCDPSession();
     await client.send('Network.setCookies', { cookies: (s.cookies || []).map(c => ({ name: c.name, value: c.value, domain: c.domain, path: c.path || '/', secure: c.secure !== false, httpOnly: !!c.httpOnly, expires: c.expires > 0 ? c.expires : undefined })) });
-  } catch (_) {}
+  } catch (_) { console.warn('[erro ignorado] scripts/backfill_amazon_images.js:modulo:', (_ && _.message) || _); }
 
   let ok = 0;
   const upd = db.prepare('UPDATE affiliate_products SET image_url=? WHERE id=?');

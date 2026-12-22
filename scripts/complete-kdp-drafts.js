@@ -220,13 +220,13 @@ async function waitForOtp(page, maxMs = 300_000) {
       if (radios.length > 0 && btn) btn.click();
     });
     await sleep(3000);
-  } catch {}
+  } catch (erro) { console.warn('[erro ignorado] scripts/complete-kdp-drafts.js:waitForOtp:', (erro && erro.message) || erro); }
 
   // Write WAITING flag
   try {
     fs.mkdirSync(path.dirname(OTP_FILE), { recursive: true });
     fs.writeFileSync(OTP_FILE, 'WAITING');
-  } catch {}
+  } catch (erro) { console.warn('[erro ignorado] scripts/complete-kdp-drafts.js:waitForOtp:', (erro && erro.message) || erro); }
 
   log.info(`OTP required — waiting up to ${maxMs / 60000} min`);
   log.info(`Write code: echo XXXXXX > ${OTP_FILE}`);
@@ -264,7 +264,7 @@ async function waitForOtp(page, maxMs = 300_000) {
         }
         return txt;
       }
-    } catch {}
+    } catch (erro) { console.warn('[erro ignorado] scripts/complete-kdp-drafts.js:waitForOtp:', (erro && erro.message) || erro); }
   }
 
   log.warn('OTP timeout (5 min)');
@@ -322,7 +322,7 @@ async function doSignin(page) {
   // Wait for navigation
   try {
     await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 });
-  } catch {}
+  } catch (erro) { console.warn('[erro ignorado] scripts/complete-kdp-drafts.js:doSignin:', (erro && erro.message) || erro); }
 
   await screenshot(page, 'signin_after');
   const afterUrl = page.url();
@@ -334,7 +334,7 @@ async function doSignin(page) {
     await waitForOtp(page);
     try {
       await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 });
-    } catch {}
+    } catch (erro) { console.warn('[erro ignorado] scripts/complete-kdp-drafts.js:doSignin:', (erro && erro.message) || erro); }
   }
 
   return !isAuthUrl(page.url());
@@ -401,7 +401,7 @@ async function dismissModal(page) {
       if (close) close.click();
     });
     await sleep(1000);
-  } catch {}
+  } catch (erro) { console.warn('[erro ignorado] scripts/complete-kdp-drafts.js:dismissModal:', (erro && erro.message) || erro); }
 }
 
 // ── Content step: upload cover + DRM + AI + save ──────────────────────────────

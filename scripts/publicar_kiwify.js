@@ -155,7 +155,7 @@ function ultimaRecusa() {
   try { return Number(fs.readFileSync(MARCA_LIMITE, 'utf8').trim()) || null; } catch (_) { return null; }
 }
 function anotarRecusa() {
-  try { fs.writeFileSync(MARCA_LIMITE, String(Date.now())); } catch (_) { /* sem marca, tenta de novo */ }
+  try { fs.writeFileSync(MARCA_LIMITE, String(Date.now())); } catch (_) { console.warn('[erro ignorado] scripts/publicar_kiwify.js:anotarRecusa:', (_ && _.message) || _); /* sem marca, tenta de novo */ }
 }
 
 async function principal() {

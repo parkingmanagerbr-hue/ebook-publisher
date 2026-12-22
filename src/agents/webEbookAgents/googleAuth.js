@@ -1,4 +1,5 @@
 'use strict';
+const { erroIgnorado } = require('../../utils/erroIgnorado');
 const { createLogger } = require('../../core/logger');
 const logger = createLogger('googleAuth');
 /**
@@ -49,7 +50,7 @@ async function injectGoogleSession(browser, googleSessionFile) {
         };
         if (cookie.expires && cookie.expires > 0) c.expires = Math.floor(cookie.expires);
         await page.setCookie(c);
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/webEbookAgents/googleAuth.js:injectGoogleSession', erro); }
     }
     logger.info(`[googleAuth] ✅ ${cookies.length} cookies Google injetados para ${session.email}`);
   } finally {
@@ -139,10 +140,10 @@ async function resolveGoogleOAuth(servicePage, email, timeout = 30000) {
           logger.info(`[googleAuth] ${clicked}`);
           await sleep(3000);
           // Popup deve fechar após login
-          try { await p.waitForNavigation({ timeout: 10000 }); } catch {}
+          try { await p.waitForNavigation({ timeout: 10000 }); } catch (erro) { erroIgnorado('agents/webEbookAgents/googleAuth.js:resolveGoogleOAuth', erro); }
           return true;
         }
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/webEbookAgents/googleAuth.js:resolveGoogleOAuth', erro); }
     }
 
     // Verificar se na própria servicePage há um elemento OAuth embedded
@@ -166,7 +167,7 @@ async function resolveGoogleOAuth(servicePage, email, timeout = 30000) {
         await sleep(3000);
         return true;
       }
-    } catch {}
+    } catch (erro) { erroIgnorado('agents/webEbookAgents/googleAuth.js:resolveGoogleOAuth', erro); }
 
     await sleep(1000);
   }
@@ -190,7 +191,7 @@ async function saveServiceSession(page, sessionFile, meta = {}) {
       }
       return obj;
     });
-  } catch {}
+  } catch (erro) { erroIgnorado('agents/webEbookAgents/googleAuth.js:saveServiceSession', erro); }
 
   const session = {
     ...meta,
@@ -231,7 +232,7 @@ async function loadServiceSession(page, sessionFile) {
         };
         if (cookie.expires && cookie.expires > 0) c.expires = Math.floor(cookie.expires);
         await page.setCookie(c);
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/webEbookAgents/googleAuth.js:loadServiceSession', erro); }
     }
 
     // Restaurar localStorage
@@ -242,7 +243,7 @@ async function loadServiceSession(page, sessionFile) {
             try { window.localStorage.setItem(k, v); } catch {}
           }
         }, session.localStorage);
-      } catch {}
+      } catch (erro) { erroIgnorado('agents/webEbookAgents/googleAuth.js:loadServiceSession', erro); }
     }
 
     logger.info(`[googleAuth] Sessão carregada: ${sessionFile} (${cookies.length} cookies)`);
