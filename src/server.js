@@ -38,7 +38,7 @@ const catalogRoutes   = require('./presentation/api/routes/catalog');
 const logger = createLogger('server');
 const app    = express();
 const PORT   = process.env.DASHBOARD_PORT || 3100;
-const JWT_SECRET = process.env.JWT_SECRET || 'genia-ebook-secret-2026-change-in-prod';
+const JWT_SECRET = require('./core/segredoJwt').obterSegredo();
 
 // ── Ensure required data directories exist at startup ─────────────────────────
 // Prevents ENOENT errors when agents try to write files on a fresh bind-mount.
@@ -75,6 +75,7 @@ try {
   io = new Server(server, {
     cors: { origin: '*', methods: ['GET', 'POST'] },
   });
+  io.use(require('./core/segredoJwt').exigirLoginNoSocket(JWT_SECRET));
   logger.info('Socket.io initialized');
 } catch (e) {
   logger.warn('Socket.io not available (install socket.io): ' + e.message);

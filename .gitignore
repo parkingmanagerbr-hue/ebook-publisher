@@ -48,3 +48,4 @@ __pycache__/
 
 # ── Cobertura (gerada pelo npm test) ─────────────────────
 coverage/
+data/.jwt-secret

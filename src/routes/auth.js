@@ -9,7 +9,8 @@ const path    = require('path');
 const router  = express.Router();
 
 const DB_PATH  = path.join(__dirname, '../../data/metrics.db');
-const JWT_SECRET = process.env.JWT_SECRET || 'genia-ebook-secret-2026-change-in-prod';
+const { obterSegredo, podeCadastrar } = require('../core/segredoJwt');
+const JWT_SECRET = obterSegredo();
 const SALT_ROUNDS = 10;
 
 function getDb() {
@@ -46,6 +47,11 @@ router.post('/register', async (req, res) => {
 
   try {
     const db = getDb();
+    const { total } = db.prepare('SELECT COUNT(*) AS total FROM users').get();
+    // O cadastro era aberto e todo mundo entrava como administrador.
+    if (!podeCadastrar(total, req.headers.authorization, JWT_SECRET)) {
+      return res.status(403).json({ error: 'Cadastro fechado. Peça acesso ao administrador.' });
+    }
     const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
     if (exists) return res.status(409).json({ error: 'E-mail já cadastrado' });
 

@@ -10,7 +10,7 @@ const fs       = require('fs');
 const path     = require('path');
 const router   = express.Router();
 
-const JWT_SECRET = process.env.JWT_SECRET || 'genia-ebook-secret-2026-change-in-prod';
+const JWT_SECRET = require('../core/segredoJwt').obterSegredo();
 const PDFS_DIR   = path.join(__dirname, '../../data/pdfs');
 const COVERS_DIR = path.join(__dirname, '../../data/covers');
 
