@@ -349,6 +349,13 @@ server.listen(PORT, async () => {
     logger.info('Session watcher started');
   } catch (e) { logger.warn('sessionAgent: ' + e.message); }
 
+  // Perfis do Chrome abandonados pelo Puppeteer: 15 GB no /tmp do container
+  // encheram o disco da VPS em 22/12/2026. Faxina agora e de hora em hora.
+  try {
+    require('./agents/faxinaPerfisChrome').iniciar(logger);
+    logger.info('Faxina de perfis do Chrome: de hora em hora');
+  } catch (e) { logger.warn('faxinaPerfisChrome: ' + e.message); }
+
   // Sincronização de vendas reais (Cakto + Hotmart) a cada 6 horas
   try {
     const cron = require('node-cron');
