@@ -193,6 +193,8 @@ async function principal() {
   // early!" quando ela ficava em estado ruim depois de outro lote (24/09/2026).
   // A sessao vive no perfil do Chrome, nao na aba.
   const pagina = await browser.newPage({ background: true })   // aba propria; fecha SEMPRE (antes vazava 1 aba por erro de sessao)
+  // Fora do try: o resumo, depois do finally, le estes contadores.
+  let publicados = 0, falhas = 0, recusados = 0, seguidasPorRitmo = 0;
   try {
      // nao rouba o foco de quem loga pela tela remota;
     const cred = await credenciais(pagina);
@@ -202,7 +204,6 @@ async function principal() {
     // assinado que o servidor gerou (kiwifyRegras.motivoSemEntrega).
     const verificarEntrega = noServidor() ? (t => require('../src/core/entrega').verificarToken(t)) : undefined;
 
-    let publicados = 0, falhas = 0, recusados = 0, seguidasPorRitmo = 0;
     for (const livro of pendentes) {
       const dados = {
         title: livro.title,

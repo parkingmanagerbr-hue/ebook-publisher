@@ -126,7 +126,7 @@ window.__gp = (() => {
       // Botao com icone tem o texto do icone colado na frente ("addAdd a genre",
       // "uploadUpload a file"). Aceita SO prefixo de icone (minusculas e _):
       // "Continue" nao pode casar "Save & Continue", nem "Publish" um "Unpublish".
-      const sem = s => t(s).replace(/\s+/g, '');
+      const sem = s => t(s).replace(/\\s+/g, '');
       const alvo = sem(txt);
       const comIcone = e => { const x = sem(e.textContent); return x.endsWith(alvo) && /^[a-z_]+$/.test(x.slice(0, x.length - alvo.length)); };
       const el = c.find(e => t(e.textContent) === txt) || c.find(comIcone);
