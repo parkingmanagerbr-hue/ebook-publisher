@@ -74,6 +74,19 @@ function categoriaPrecisaTrocar(atual, nova) {
 }
 
 /**
+ * Clica em "Salvar produto" de DENTRO da pagina. Roda no navegador.
+ * 28/12/2026: a aba trabalha em segundo plano (visibilityState 'hidden') e o
+ * Chrome ignorava o clique de mouse — nenhuma capa gravou em 7 dias (cerca de
+ * 2.500 erros "o painel nao salvou o produto").
+ */
+function clicarEmSalvar(doc = document) {
+  const b = [...doc.querySelectorAll('button')].find(x => /salvar produto/i.test(x.textContent) && x.getBoundingClientRect().width > 0 && !x.disabled);
+  if (!b) return false;
+  b.click();
+  return true;
+}
+
+/**
  * Abre o produto no painel, sobe a capa, acerta a categoria e salva.
  * Devolve { imagem, categoria } com o que o painel enviou. Lanca quando algo
  * nao aconteceu — quem chama confere pela API depois.
@@ -176,16 +189,8 @@ async function aplicarNoPainel(page, item, { log = console, esperaMs = 1000 } = 
   // capas perdidas com 1,5 s de espera; a sonda com mais folga salvou).
   for (let tentativa = 1; tentativa <= 4; tentativa++) {
     await dormir(5000 * Math.pow(2, tentativa - 1));
-    const ponto = await page.evaluate(() => {
-      const b = [...document.querySelectorAll('button')].find(x => /salvar produto/i.test(x.textContent) && x.getBoundingClientRect().width > 0 && !x.disabled);
-      if (!b) return null;
-      b.scrollIntoView({ block: 'center' });
-      const q = b.getBoundingClientRect();
-      return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
-    });
-    if (!ponto) continue;
     const salvou = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/v1/products/' + item.id), { timeout: 20000 }).catch(() => null);
-    await page.mouse.click(ponto.x, ponto.y);
+    if (!await page.evaluate(clicarEmSalvar)) continue;
     const r = await salvou;
     if (r && r.ok()) {
       let enviado = {};
@@ -207,4 +212,4 @@ async function aplicarNoPainel(page, item, { log = console, esperaMs = 1000 } = 
   throw new Error('KIWIFY_CAPA: o painel nao salvou o produto');
 }
 
-module.exports = { filaDeCapas, categoriaPrecisaTrocar, aplicarNoPainel, precoAbaixoDoMinimo, PRECO_MINIMO, MOEDA_SUBSTITUTA };
+module.exports = { clicarEmSalvar, filaDeCapas, categoriaPrecisaTrocar, aplicarNoPainel, precoAbaixoDoMinimo, PRECO_MINIMO, MOEDA_SUBSTITUTA };

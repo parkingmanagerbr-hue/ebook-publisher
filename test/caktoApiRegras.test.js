@@ -64,7 +64,7 @@ test('COM entrega o produto fica ativo e com o link gravado', () => {
   const a = corpoDeAjuste(novo({ status: 'waiting_config' }), { entrega: link });
   assert.strictEqual(a.status, 'active');
   assert.strictEqual(a.emailAccessLink, link);
-  assert.deepStrictEqual(a.contentDeliveries, ['external']);
+  assert.deepStrictEqual(a.contentDeliveries, ['emailAccess']);
 });
 
 test('produto que ja tem link de entrega continua ativo mesmo sem link novo', () => {

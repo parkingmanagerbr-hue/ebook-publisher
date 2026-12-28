@@ -112,7 +112,7 @@ function corpoDeAjuste(produto, opcoes = {}) {
   if (!p.supportEmail) out.supportEmail = SUPORTE;
   if (checkout && !p.salesPage) out.salesPage = checkout;
   if (opcoes.entrega) {
-    out.contentDeliveries = ['external'];
+    out.contentDeliveries = ['emailAccess'];
     out.emailAccessLink = opcoes.entrega;
   }
   if (!p.affiliate) {

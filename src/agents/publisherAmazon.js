@@ -7,6 +7,7 @@
  *  - Screenshots at each step for debugging
  *  - Session refresh after successful signin
  */
+const { manterAbaVisivel } = require('../core/abaVisivel');
 let puppeteer; try { puppeteer = require('puppeteer'); } catch (_) { puppeteer = require('puppeteer-core'); }
 const path = require('path');
 const fs = require('fs');
@@ -687,6 +688,7 @@ async function publishToAmazon(ebook) {
       });
 
   const page = await browser.newPage();
+  await manterAbaVisivel(page, log);
   if (!USE_REMOTE) {
     await page.evaluateOnNewDocument(() => {
       Object.defineProperty(navigator, 'webdriver', { get: () => undefined });

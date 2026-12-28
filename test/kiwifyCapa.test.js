@@ -84,3 +84,15 @@ test('produto com soft_ban (a Kiwify recusa editar) fica fora da fila', () => {
   ], new Map([['p1', { title: 'A', topic: '', cover_path: '/c/a.png' }], ['p2', { title: 'B', topic: '', cover_path: '/c/b.png' }]]));
   assert.deepStrictEqual(fila.map(i => i.id), ['p2']);
 });
+
+// 28/12/2026: clique de mouse em aba oculta nao chegava ao botao.
+require('node:test')('salvar e clicado de dentro da pagina, so no botao visivel e ligado', () => {
+  const assert = require('node:assert');
+  const { clicarEmSalvar } = require('../src/agents/kiwifyCapa');
+  let cliques = [];
+  const botao = (nome, largura, disabled = false) => ({ textContent: nome, disabled, getBoundingClientRect: () => ({ width: largura }), click: () => cliques.push(nome + largura) });
+  const doc = lista => ({ querySelectorAll: () => lista });
+  assert.strictEqual(clicarEmSalvar(doc([botao('Excluir produto', 90), botao('Salvar produto', 0), botao('Salvar produto', 80, true), botao('Salvar produto', 120)])), true);
+  assert.deepStrictEqual(cliques, ['Salvar produto120']);
+  assert.strictEqual(clicarEmSalvar(doc([botao('Excluir produto', 90)])), false);
+});
