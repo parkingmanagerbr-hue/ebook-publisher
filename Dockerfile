@@ -41,6 +41,7 @@ RUN npm install --omit=dev
 COPY src/        ./src/
 COPY public/     ./public/
 COPY scripts/    ./scripts/
+COPY test/        ./test/
 COPY megaAgent.js ./
 COPY start.sh    ./
 
