@@ -194,7 +194,23 @@ function cabeNoKdp(livro) {
   return n > 0 && n <= 200;
 }
 
+/**
+ * O KDP soma titulo e subtitulo e recusa acima de 200. Corta o subtitulo em
+ * palavra inteira (com folga para o separador); o que sobraria curto demais sai.
+ */
+function subtituloQueCabe(titulo, subtitulo, maximo = 200) {
+  const sub = String(subtitulo || '').trim();
+  const vaga = maximo - 2 - String(titulo || '').trim().length;
+  if (sub.length <= vaga) return sub;
+  let corte = sub.slice(0, Math.max(0, vaga + 1));
+  corte = corte.slice(0, Math.max(0, corte.lastIndexOf(' ')));
+  // Nao terminar em pontuacao nem em palavra de ligacao solta.
+  corte = corte.replace(/([\s,;:.\-]+(e|a|o|as|os|de|da|do|na|no|em|para|com|and|the|of|y|el|la|et|le))*[\s,;:.\-]*$/i, '');
+  return corte.length >= 20 ? corte : '';
+}
+
 module.exports = {
+  subtituloQueCabe,
   respostaGuardadaKdp, PRAZO_CACHE_KDP_MS,
   ehBloqueioDeConta,
   podeLogarSozinhoNoKdp,

@@ -302,7 +302,7 @@ async function acharNaLista(page, titulo) {
   await dormir(5000);
   const linhas = await page.evaluate(() => [...document.querySelectorAll('tr, mat-row, [role=row]')].map(r => String(r.innerText || '').replace(/\s+/g, ' ').trim()));
   const alvo = String(titulo).trim().toLowerCase();
-  const linha = linhas.find(l => l.toLowerCase().startsWith(alvo) && R.ggkeyDe(l));
+  const linha = linhas.find(l => l.toLowerCase().startsWith(alvo) && R.ggkeyDe(l) && !R.linhaDeAudiolivro(l));
   if (!linha) return null;
   return { id: R.ggkeyDe(linha), status: linha.slice(linha.indexOf(R.ggkeyDe(linha))) };
 }

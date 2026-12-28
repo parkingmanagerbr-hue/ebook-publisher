@@ -1039,7 +1039,7 @@ async function publishToAmazon(ebook) {
         'input[id*="subtitle" i]',
         'input[name*="subtitle" i]',
         'input[placeholder*="subtítulo" i]',
-      ], ebook.subtitle).catch(() => {});
+      ], require('./kdpRegras').subtituloQueCabe(ebook.title, ebook.subtitle)).catch(() => {});
       await sleep(300);
     }
 

@@ -150,10 +150,10 @@ async function publicarRodada() {
       const capaKdp = path.join(TMP, 'capa_kdp.jpg');
       const autor = process.env.KDP_AUTHOR_NAME || 'John Brooks';
       execFileSync(process.env.PYTHON || (noServidor() ? 'python3' : 'python'), [path.join(__dirname, 'capaKdp.py'), capaLocal, capaKdp,
-        String(e.title || ''), String(e.subtitle || ''), autor], { timeout: 60000 });
+        String(e.title || ''), require('../src/agents/kdpRegras').subtituloQueCabe(e.title, e.subtitle), autor], { timeout: 60000 });
       if (!fs.existsSync(capaKdp)) throw new Error('capa do KDP nao foi montada');
       const r = await publishToAmazon({
-        title: e.title, subtitle: e.subtitle, topic: e.topic, description: e.description,
+        title: e.title, subtitle: require('../src/agents/kdpRegras').subtituloQueCabe(e.title, e.subtitle), topic: e.topic, description: e.description,
         language: e.language, price: e.price, pdfPath: pdfLocal, coverPath: capaKdp,
         // KDP Select ligado (decisao do dono, 10/12/2026).
         kdpSelect: true,

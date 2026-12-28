@@ -389,7 +389,14 @@ function oQueFazerComAchado(status) {
   return { acao: 'registrar', estado: estado === 'em-revisao' ? 'enviado' : estado };
 }
 
+/** O formato vem DEPOIS do identificador na linha do catalogo; o titulo, antes. */
+function linhaDeAudiolivro(linha) {
+  const id = ggkeyDe(linha);
+  return !!id && /\bAudiobook\b/.test(String(linha).slice(String(linha).indexOf(id)));
+}
+
 module.exports = {
+  linhaDeAudiolivro,
   paginaPronta, temPrecosPorPais, pedeLogin, estadoDoConteudo, decidirRodada, oQueFazerComAchado,
   TETO_DIA_PADRAO, PRECO_PADRAO, MINIMO_DESCRICAO, MAX_REPROVACOES_SEGUIDAS, IDIOMAS, BISAC, REGRAS_BISAC,
   idiomaGoogle, generosDoLivro, opcaoDoGenero, ALEGACAO_DESCRICAO, limparDescricao, tituloComPromessa,
