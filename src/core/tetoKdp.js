@@ -45,4 +45,28 @@ function tetoDoAmbiente(env = process.env) {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : TETO_PADRAO;
 }
 
-module.exports = { idsDeHoje, vagasDoDia, lerRegistro, anotarPublicacao, tetoDoAmbiente, REGISTRO, TETO_PADRAO };
+// ── limite semanal do proprio KDP ───────────────────────────────────────────
+const LIMITE = process.env.KDP_LIMITE_ARQ || '/app/data/kdp_limite.json';
+
+/** O KDP zera o limite no domingo a meia-noite UTC: o proximo depois de agora. Pura. */
+function proximoDomingoUtc(agora = new Date()) {
+  const dias = 7 - agora.getUTCDay();   // domingo (0) vale o domingo seguinte
+  return new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate() + dias));
+}
+
+function registrarLimiteSemanal({ arquivo = LIMITE, disco = fs, agora = new Date() } = {}) {
+  const ate = proximoDomingoUtc(agora).toISOString();
+  disco.writeFileSync(arquivo + '.tmp', JSON.stringify({ ate, visto: agora.toISOString() }));
+  disco.renameSync(arquivo + '.tmp', arquivo);
+  return ate;
+}
+
+/** Data ate quando o KDP esta parado, ou null. Arquivo ilegivel = tenta de novo (a janela do KDP responde). */
+function pausaDoLimite({ arquivo = LIMITE, disco = fs, agora = new Date() } = {}) {
+  try {
+    const { ate } = JSON.parse(disco.readFileSync(arquivo, 'utf8'));
+    return Date.parse(ate) > agora.getTime() ? ate : null;
+  } catch (_) { return null; }   // protocolo: ausente ou ilegivel = sem pausa conhecida
+}
+
+module.exports = { proximoDomingoUtc, registrarLimiteSemanal, pausaDoLimite, idsDeHoje, vagasDoDia, lerRegistro, anotarPublicacao, tetoDoAmbiente, REGISTRO, TETO_PADRAO };

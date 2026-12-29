@@ -50,3 +50,16 @@ test('ids ja tentados hoje: so os de hoje, e linha ilegivel nao nomeia ninguem',
   assert.strictEqual(idsDeHoje(undefined, '2026-12-01').size, 0);
 });
 
+
+test('limite semanal: para ate o proximo domingo 00:00 UTC e volta sozinho', () => {
+  const { proximoDomingoUtc, registrarLimiteSemanal, pausaDoLimite } = require('../src/core/tetoKdp');
+  assert.strictEqual(proximoDomingoUtc(new Date('2026-12-29T16:00:00Z')).toISOString(), '2027-01-03T00:00:00.000Z');
+  assert.strictEqual(proximoDomingoUtc(new Date('2027-01-03T00:00:00Z')).toISOString(), '2027-01-10T00:00:00.000Z');
+  const arquivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kdpl-')), 'limite.json');
+  assert.strictEqual(pausaDoLimite({ arquivo }), null);
+  const ate = registrarLimiteSemanal({ arquivo, agora: new Date('2026-12-29T16:00:00Z') });
+  assert.strictEqual(pausaDoLimite({ arquivo, agora: new Date('2027-01-02T23:59:59Z') }), ate);
+  assert.strictEqual(pausaDoLimite({ arquivo, agora: new Date('2027-01-03T00:00:00Z') }), null);
+  fs.writeFileSync(arquivo, '{quebrado');
+  assert.strictEqual(pausaDoLimite({ arquivo }), null);
+});

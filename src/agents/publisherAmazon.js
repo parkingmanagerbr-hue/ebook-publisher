@@ -15,7 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // Decisoes puras do cadastro (qual botao abre as categorias, que erro importa):
 // a Amazon muda o rotulo dos botoes sem aviso, entao a regra fica testada.
-const { melhorBotaoDeCategoria, errosQueImportam, precoDoMercado, royaltyPara, podeLogarSozinhoNoKdp } = require('./kdpRegras');
+const { melhorBotaoDeCategoria, errosQueImportam, avisoDeLimiteDoKdp, precoDoMercado, royaltyPara, podeLogarSozinhoNoKdp } = require('./kdpRegras');
 
 let log;
 try {
@@ -1341,6 +1341,16 @@ async function publishToAmazon(ebook) {
     // Extended wait for SPA re-render (execution context may be briefly destroyed during React updates)
     await sleep(4000);
 
+    // Limite semanal da conta: nenhum livro novo entra, parar aqui.
+    const visivel = await page.evaluate(() => document.body.innerText).catch(() => '');
+    if (avisoDeLimiteDoKdp(visivel)) {
+      log.warn('KDP: limite semanal de criacao de livros atingido');
+      await screenshot(page, 'limite_semanal');
+      if (USE_REMOTE) { await page.close().catch(() => {}); await browser.disconnect(); }
+      else { await browser.close(); }
+      return { success: false, limiteSemanal: true, error: 'limite semanal de criacao de livros do KDP', platform: 'amazon' };
+    }
+
     // Check for Step 1 validation errors that prevented the form from saving.
     // Capture BOTH the visible error text AND the specific field flagged invalid
     // (with its nearest label), plus a full top-of-page screenshot — so we know
@@ -2317,6 +2327,8 @@ async function publishToAmazon(ebook) {
         // e o teto antigo de 200 o jogava fora, deixando so textos de ajuda
         // curtos como "causa" (30/09/2026). Longo demais vira so o comeco.
         const errors = Array.from(document.querySelectorAll(sel))
+          // so o que esta na tela: o KDP guarda avisos escondidos na pagina
+          .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
           .map(text).filter(t => t.length > 3).map(t => t.slice(0, 300));
         const flagged = Array.from(document.querySelectorAll('[aria-invalid="true"], .a-input-error input, .a-input-error textarea'))
           .map(el => {

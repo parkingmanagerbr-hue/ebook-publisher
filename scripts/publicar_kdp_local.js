@@ -114,6 +114,8 @@ async function publicarRodada() {
   const pedido = Number(arg('limite', '1'));
   const seco = process.argv.includes('--dry-run');
   // Teto diario de TENTATIVAS (KDP_TETO_DIA, padrao 5): o laco chama este script a cada volta.
+  const pausadoAte = tetoKdp.pausaDoLimite();
+  if (pausadoAte) { log.info('limite semanal do KDP — parado ate ' + pausadoAte); return { publicados: 0, falhas: 0, limiteSemanal: pausadoAte }; }
   const teto = tetoKdp.tetoDoAmbiente();
   const vagas = tetoKdp.vagasDoDia(tetoKdp.lerRegistro(), require('../src/agents/gplayRegras').diaDoNegocio(), teto);
   if (!vagas) { log.info('teto do dia atingido (' + teto + ') — nada a publicar no KDP'); return { publicados: 0, falhas: 0, teto: true }; }
@@ -162,6 +164,10 @@ async function publicarRodada() {
         gravarResultado(e.id, r.productId || '', r.url || '');
         publicados++;
         log.info('publicado: "' + umaLinha(e.title, 50) + '" -> ' + umaLinha(r.url || r.productId, 60));
+      } else if (r && r.limiteSemanal) {
+        const ate = tetoKdp.registrarLimiteSemanal();
+        log.warn('KDP parado ate ' + ate + ' (limite semanal)');
+        return { publicados, falhas, limiteSemanal: ate };
       } else {
         falhas++;
         log.error('FALHA "' + umaLinha(e.title, 50) + '": ' + umaLinha(r && r.error, 160));

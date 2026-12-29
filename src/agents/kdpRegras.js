@@ -209,7 +209,20 @@ function subtituloQueCabe(titulo, subtitulo, maximo = 200) {
   return corte.length >= 20 ? corte : '';
 }
 
+/**
+ * A janela "Limite de criacao de livros atingido" (limite SEMANAL do KDP).
+ * 29/12/2026: ela ficava na tela e o publicador seguia clicando; a "causa" no
+ * log era um aviso escondido de 200 caracteres. Recebe o texto VISIVEL. Pura.
+ */
+const AVISOS_DE_LIMITE = [/limite de cria[çc][ãa]o de livros atingido/i, /atingiu (o )?seu limite semanal de cria[çc][ãa]o/i,
+  /reached your (weekly )?(title|book) creation limit/i, /(title|book) creation limit reached/i];
+function avisoDeLimiteDoKdp(textoVisivel) {
+  const t = String(textoVisivel == null ? '' : textoVisivel).replace(/\s+/g, ' ');
+  return AVISOS_DE_LIMITE.some(r => r.test(t));
+}
+
 module.exports = {
+  avisoDeLimiteDoKdp,
   subtituloQueCabe,
   respostaGuardadaKdp, PRAZO_CACHE_KDP_MS,
   ehBloqueioDeConta,

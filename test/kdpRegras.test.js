@@ -196,3 +196,12 @@ test('titulo + subtitulo: o limite e de 200 BYTES (letras ASCII = 1, japones = 3
   assert.strictEqual(cabeNoKdp(null), false);
 });
 
+
+test('limite semanal do KDP: reconhece a janela real e nao confunde com o limite de 200 caracteres', () => {
+  const { avisoDeLimiteDoKdp } = require('../src/agents/kdpRegras');
+  assert.strictEqual(avisoDeLimiteDoKdp('Limite de criação de livros atingido'), true);
+  assert.strictEqual(avisoDeLimiteDoKdp('Você atingiu seu limite semanal de criação de livros para\nesse formato.'), true);
+  assert.strictEqual(avisoDeLimiteDoKdp('You have reached your weekly title creation limit'), true);
+  assert.strictEqual(avisoDeLimiteDoKdp('O tamanho combinado do título e do subtítulo não pode exceder 200 caracteres.'), false);
+  assert.strictEqual(avisoDeLimiteDoKdp(null), false);
+});
