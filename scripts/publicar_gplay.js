@@ -353,7 +353,7 @@ async function sobre(page, id, d) {
   // lida na hora, a conferencia viu titulo vazio num rascunho com tudo gravado
   // (15/10/2026). Espera o titulo chegar antes de julgar.
   let titulo = '';
-  for (let fim = Date.now() + 20000; Date.now() < fim; await dormir(1000)) {
+  for (let fim = Date.now() + 60000; Date.now() < fim; await dormir(1000)) {
     await gp(page, 'campo', 'Title', 'input');
     titulo = await gp(page, 'valor', 'Title');
     if (titulo) break;
@@ -400,7 +400,7 @@ async function generos(page, id, lista) {
   await ir(page, 'book/' + id + '/info/genres');
   // Os campos chegam depois do rotulo da aba: espera ter valor antes de comparar.
   let gravados = [];
-  for (let fim = Date.now() + 20000; Date.now() < fim; await dormir(1000)) {
+  for (let fim = Date.now() + 60000; Date.now() < fim; await dormir(1000)) {
     gravados = await page.evaluate(() => [...document.querySelectorAll('input[formcontrolname=code]')].filter(e => e.getBoundingClientRect().width > 0).map(e => e.value)).catch(() => []);
     if (gravados.filter(Boolean).length >= lista.length) break;
   }

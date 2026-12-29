@@ -87,7 +87,8 @@ async function sobre(page, id, d) {
   await salvar(page, 'about');
   await ir(page, 'book/' + id + '/info/about');
   let titulo = '';
-  for (let fim = Date.now() + 20000; Date.now() < fim && !titulo; await dormir(1000)) {
+  // 60 s: com o servidor carregado os campos demoram mais que os 20 s do e-book.
+  for (let fim = Date.now() + 60000; Date.now() < fim && !titulo; await dormir(1000)) {
     await gp(page, 'campo', 'Title', 'input');
     titulo = await gp(page, 'valor', 'Title');
   }
@@ -102,7 +103,8 @@ const marcarAutor = page => page.evaluate(() => {
 });
 
 async function contribuidores(page, id) {
-  await ir(page, 'book/' + id + '/info/contributors');
+  // Espera os valores gravados chegarem antes de mexer (rascunho retomado).
+  await ir(page, 'book/' + id + '/info/contributors', 12000);
   await page.evaluate(() => {
     const r = [...document.querySelectorAll('mat-radio-button')].find(x => /synthesized/i.test(x.textContent));
     if (r && !r.querySelector('input').checked) r.querySelector('input').click();
@@ -111,13 +113,23 @@ async function contribuidores(page, id) {
   if (!await marcarAutor(page)) { await gp(page, 'clicar', 'Add a contributor'); await dormir(1500); }
   if (!await marcarAutor(page)) throw new Error('GPLAY_SEM_CAMPO fullName');
   if (await gp(page, 'valor', 'fullName') !== AUTOR) await gp(page, 'preencher', 'fullName', AUTOR);
+  // O contribuinte novo nasce como "Narrator": o ultimo tipo da pagina e o do nome digitado.
+  const tipoDoAutor = await page.evaluate(() => {
+    const s = [...document.querySelectorAll('mat-select')].filter(e => e.getBoundingClientRect().width > 0);
+    return s.indexOf(s.filter(e => e.getAttribute('formcontrolname') === 'typeAsInt').pop());
+  });
+  if (tipoDoAutor >= 0) await G.escolherNoSelect(page, tipoDoAutor, 'Author', 'tipo do contribuinte');
   await salvar(page, 'contribuidores');
   await ir(page, 'book/' + id + '/info/contributors', 6000);
-  const selects = await gp(page, 'selects');
-  await marcarAutor(page);
-  if (!selects.includes(NARRADOR) || !selects.includes('Author') || await gp(page, 'valor', 'fullName') !== AUTOR) {
-    throw new Error('GPLAY_CONTRIBUIDOR_NAO_GRAVOU: ' + umaLinha(selects.join(' | '), 160));
+  // Os tipos aparecem primeiro com o padrao ("Narrator") e so depois com o gravado.
+  let selects = [], nome = '';
+  const certo = () => selects.includes(NARRADOR) && selects.includes('Author') && nome === AUTOR;
+  for (let fim = Date.now() + 60000; Date.now() < fim && !certo(); await dormir(1500)) {
+    selects = await gp(page, 'selects');
+    await marcarAutor(page);
+    nome = await gp(page, 'valor', 'fullName');
   }
+  if (!certo()) throw new Error('GPLAY_CONTRIBUIDOR_NAO_GRAVOU: ' + umaLinha(selects.join(' | ') + ' / ' + nome, 160));
 }
 
 async function estadoNoConteudo(page, id) {
@@ -191,8 +203,6 @@ async function publicarUm(page, db, livro, { seco }) {
     await sobre(page, id, d);
     await G.generos(page, id, R.generosDoLivro(livro.topic, livro.title));
     await contribuidores(page, id);
-    await ir(page, 'book/' + id + '/info/settings');
-    await salvar(page, 'configuracoes');
     await conteudo(page, id, arq);
     await G.precos(page, id, A.PRECO_AUDIO);
     const texto = await G.revisao(page, id);
