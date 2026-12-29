@@ -90,7 +90,13 @@ jobs:
             # o nome provisório do compose (incidente de 28/10/2026 no ClipCaster).
             COMPOSE="/bin/bash /opt/platform/scripts/compose.sh"
             $COMPOSE pull ebook-publisher
-            $COMPOSE up -d --no-deps ebook-publisher
+            # A mensagem do Docker vai na anotacao publica (sem as linhas de aviso).
+            if ! SAIDA=$($COMPOSE up -d --no-deps ebook-publisher 2>&1); then
+              echo "$SAIDA"
+              echo "::error::compose up: $(echo "$SAIDA" | grep -v 'level=warning' | tail -n 4 | tr '\n' ' ' | cut -c1-600)"
+              exit 1
+            fi
+            echo "$SAIDA"
             sleep 10
             ESPERADO=$(docker image inspect "$IMAGEM" -f '{{.Id}}')
             RODANDO=$(docker inspect -f '{{.Image}}' platform-ebook-publisher-1)
