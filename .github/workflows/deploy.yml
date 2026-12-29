@@ -90,6 +90,8 @@ jobs:
             # o nome provisório do compose (incidente de 28/10/2026 no ClipCaster).
             COMPOSE="/bin/bash /opt/platform/scripts/compose.sh"
             $COMPOSE pull ebook-publisher
+            # O compose le TODOS os secrets/*.env citados: um arquivo root:root em qualquer
+            # produto faz este deploy falhar (29/12/2026). Dono certo: deploy:deploy.
             # A mensagem do Docker vai na anotacao publica (sem as linhas de aviso).
             if ! SAIDA=$($COMPOSE up -d --no-deps ebook-publisher 2>&1); then
               echo "$SAIDA"
