@@ -15,7 +15,6 @@ const { createLogger } = require('./core/logger');
 const { generateFullEbook } = require('./agents/writerAgent');
 const { generateCover } = require('./agents/coverAgent');
 const { generatePDF } = require('./agents/pdfAgent');
-const { publishToCakto } = require('./agents/publisherCakto');
 const { publishToHotmart } = require('./agents/publisherHotmart');
 const { publishToAmazon } = require('./agents/publisherAmazon');
 const { runLearningCycle } = require('./agents/learningAgent');
@@ -199,22 +198,9 @@ async function runPipeline(topicOverride = null, language = null) {
 
       const publishData = { ...ebookData, pdfPath, coverPath, audiobookPath };
 
-      // Cakto — isolado: exceção não mata o pipeline
-      if (process.env.AUTO_PUBLISH_CAKTO !== 'false' &&
-          (process.env.AUTO_PUBLISH_CAKTO === 'true' || (process.env.CAKTO_EMAIL && process.env.CAKTO_PASSWORD))) {
-        logger.info('Publicando no Cakto...');
-        try {
-          const caktoResult = await publishToCakto(publishData);
-          results.cakto = caktoResult;
-          if (caktoResult.success) logger.info(`✅ Cakto: ${caktoResult.url}`);
-          else logger.warn(`⚠️ Cakto falhou: ${caktoResult.error}`);
-        } catch (caktoErr) {
-          logger.warn(`⚠️ Cakto erro (não fatal): ${caktoErr.message.slice(0, 120)}`);
-          results.cakto = { success: false, error: caktoErr.message };
-        }
-      } else {
-        logger.warn('⚠️ Cakto pulado (AUTO_PUBLISH_CAKTO não ativado)');
-      }
+      // Cakto: quem publica e a fila (scripts/publicar_cakto_api.js, cron a cada 15 min,
+      // com teto diario e trava de duplicata). O assistente por navegador que rodava
+      // aqui parou de funcionar em 26/09/2026 e so gastava Chrome.
 
       // Hotmart — isolado: exceção não mata o pipeline
       if (process.env.AUTO_PUBLISH_HOTMART !== 'false' &&

@@ -435,18 +435,9 @@ async function runOneCycle(topicOverride = null) {
     } catch (e) { logger.warn(`⚠️  Hotmart: ${e.message}`); }
   }
 
-  if (shouldPublishTo('CAKTO')) {
-    setState({ currentStep: 'publishing:cakto' });
-    try {
-      await ensureSession('cakto');   // renova cookies se necessário
-      const { publishToCakto } = require('../agents/publisherCakto');
-      publishResults.cakto = await publishToCakto(ebookData);
-      if (publishResults.cakto?.success) {
-        setState({ totalPublished: state.totalPublished + 1 });
-        logger.info(`✅ Publicado no Cakto: ${publishResults.cakto.url}`);
-      }
-    } catch (e) { logger.warn(`⚠️  Cakto: ${e.message}`); }
-  }
+  // Cakto: quem publica e a fila (scripts/publicar_cakto_api.js, cron a cada 15 min,
+  // com teto diario e trava de duplicata). O assistente por navegador que rodava
+  // aqui parou de funcionar em 26/09/2026 e so gastava Chrome.
 
   if (shouldPublishTo('AMAZON')) {
     setState({ currentStep: 'publishing:amazon' });
