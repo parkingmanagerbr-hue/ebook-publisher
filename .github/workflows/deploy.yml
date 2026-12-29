@@ -80,6 +80,9 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
             set -euo pipefail
+            # Anotacao publica: diz QUAL comando quebrou sem precisar abrir o log com login.
+            set -E
+            trap 'rc=$?; echo "::error::deploy falhou (rc=$rc) em: $BASH_COMMAND"' ERR
             cd /opt/platform
             IMAGEM="ghcr.io/parkingmanagerbr-hue/ebook-publisher:latest"
             # compose.sh: os dois arquivos + a trava /tmp/platform-compose.lock. Um `up`
