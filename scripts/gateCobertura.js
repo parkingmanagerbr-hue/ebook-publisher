@@ -53,6 +53,7 @@ const MODULOS_NO_GATE = [
   'src/agents/indexNow.js',
   'src/agents/sessaoHotmart.js',
   'src/agents/idiomaHotmart.js',
+  'src/agents/gplayAudioRegras.js',
   'src/agents/kdpRegras.js',
   'src/agents/ofertaViral.js',
   'src/agents/kiwifyRegras.js',

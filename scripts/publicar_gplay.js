@@ -707,4 +707,5 @@ if (require.main === module) {
     .catch(e => { log.error('ERRO: ' + umaLinha(e && e.message, 200)); console.error('ERRO: ' + umaLinha(e && e.message, 200)); process.exit(1); });
 }
 
-module.exports = { prepararBanco, candidatos, principal, AJUDA };
+// A navegacao e reaproveitada pelo publicar_gplay_audio.js.
+module.exports = { prepararBanco, candidatos, principal, AJUDA, gp, ir, salvar, autocomplete, escolherNoSelect, generos, precos, revisao, dormir, umaLinha, AUTOR, CONTA };
